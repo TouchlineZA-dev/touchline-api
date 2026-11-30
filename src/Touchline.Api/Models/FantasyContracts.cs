@@ -51,7 +51,15 @@ public sealed record TeamView(
 
 /// <param name="Deadline">The exact deadline instant (UTC).</param>
 /// <param name="DeadlineSast">The same instant in South African time (UTC+02:00), ISO 8601.</param>
-public sealed record GameweekRef(int Id, int Number, string Name, DateOnly StartDate, DateOnly EndDate, DateTimeOffset? Deadline, bool Locked)
+public sealed record GameweekRef(
+    int Id,
+    int Number,
+    string Name,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    DateTimeOffset? Deadline,
+    bool Locked,
+    bool ChangesOpen = true)
 {
     public string? DeadlineSast => Deadline?.ToOffset(TimeSpan.FromHours(2)).ToString("yyyy-MM-dd'T'HH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture);
 }

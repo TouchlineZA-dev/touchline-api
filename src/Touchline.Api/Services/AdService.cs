@@ -270,7 +270,7 @@ public sealed class AdService(TouchlineDbContext db, SchemaFeatures schema, IMem
             string.IsNullOrWhiteSpace(request.Headline) || request.Headline.Trim().Length > 160 ||
             string.IsNullOrWhiteSpace(request.AltText) || request.AltText.Trim().Length > 250 || (request.Body?.Length ?? 0) > 500)
             throw new RuleViolationException("creative", "Creative requires HTTPS image and destination URLs, a headline and alt text.");
-        if (!await db.Set<AdCampaign>().AnyAsync(c => c.Id == campaignId && c.Status is "draft" or "pending", ct))
+        if (!await db.Set<AdCampaign>().AnyAsync(c => c.Id == campaignId && (c.Status == "draft" || c.Status == "pending"), ct))
             throw new RuleViolationException("campaign_status", "Creatives can only be added to draft or pending campaigns.");
         if (!await db.Set<AdPlacement>().AnyAsync(p => p.Id == request.PlacementId && p.IsActive, ct))
             throw new NotFoundException("Active placement not found.");
