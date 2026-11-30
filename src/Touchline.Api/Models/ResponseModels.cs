@@ -53,7 +53,8 @@ public record GameweekSummary(
     int? SeasonId,
     bool ReadyToScore,
     int? Number = null,
-    DateTimeOffset? Deadline = null)
+    DateTimeOffset? Deadline = null,
+    IReadOnlyList<int>? FixtureIds = null)
 {
     /// <summary>The same deadline in South African time (UTC+02:00), ISO 8601.</summary>
     public string? DeadlineSast => Deadline?.ToOffset(TimeSpan.FromHours(2)).ToString("yyyy-MM-dd'T'HH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture);
