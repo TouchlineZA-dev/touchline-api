@@ -3,6 +3,14 @@ namespace Touchline.Api.Fantasy;
 /// <summary>Free transfers and points hits for one gameweek (section 4).</summary>
 public sealed class TransferRules(FantasyRules rules)
 {
+    /// <summary>
+    /// Unlimited free transfers before the Gameweek 1 deadline (changes go to GW1), while Wildcard is
+    /// active, and before a late entrant's first deadline (the first gameweek the team has a squad for;
+    /// rulebook §5 "Late entry").
+    /// </summary>
+    public static bool UnlimitedFreeTransfers(bool targetIsFirstGameweek, string? activeChip, bool targetIsTeamsFirstGameweek = false) =>
+        targetIsFirstGameweek || activeChip == Chips.Wildcard || targetIsTeamsFirstGameweek;
+
     /// <param name="alreadyMade">Transfers already made for this gameweek.</param>
     /// <param name="newTransfers">Transfers in this request.</param>
     /// <param name="unlimited">True before the Gameweek 1 deadline or with Wildcard active.</param>
@@ -43,18 +51,18 @@ public static class ChipRules
         var check = new RuleCheck();
         if (!Chips.IsValid(chip))
         {
-            return check.Fail($"'{chip}' isn't a chip. Choose one of {string.Join(", ", Chips.All)}.");
+            return check.Fail("chip_unknown", $"'{chip}' isn't a chip. Choose one of {string.Join(", ", Chips.All)}.");
         }
 
         if (usedThisSeason.Any(u => u.Chip == chip))
         {
-            check.Fail($"You've already used {DisplayName(chip!)} this season. Each chip can be used once per season.");
+            check.Fail("chip_used", $"You've already used {DisplayName(chip!)} this season. Each chip can be used once per season.");
         }
 
         var activeThisWeek = usedThisSeason.FirstOrDefault(u => u.GameweekId == gameweekId);
         if (activeThisWeek is not null && activeThisWeek.Chip != chip)
         {
-            check.Fail($"{DisplayName(activeThisWeek.Chip)} is already active this gameweek. Only one chip per gameweek.");
+            check.Fail("chip_one_per_gameweek", $"{DisplayName(activeThisWeek.Chip)} is already active this gameweek. Only one chip per gameweek.");
         }
 
         return check;

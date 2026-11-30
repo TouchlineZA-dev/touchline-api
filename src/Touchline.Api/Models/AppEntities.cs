@@ -8,7 +8,8 @@ namespace Touchline.Api.Models;
 public class AppUser
 {
     public int Id { get; set; }
-    public string Email { get; set; } = "";
+    /// <summary>Optional since docs/migrations/009 (Apple relay, phone, Facebook without email). The Supabase subject is the key.</summary>
+    public string? Email { get; set; }
     public string Username { get; set; } = "";
     /// <summary>Required by V014. docs/migrations/002 makes it nullable (Supabase Auth holds credentials).</summary>
     public string? PasswordHash { get; set; }
@@ -42,8 +43,11 @@ public class FantasyTeam
     public int UserId { get; set; }
     public int SeasonId { get; set; }
     public string Name { get; set; } = "";
-    /// <summary>Millions of rand. Budget is set by Fantasy:Budget in appsettings (default 300.0).</summary>
-    public decimal BudgetRemaining { get; set; } = 300.0m;
+    /// <summary>
+    /// Millions of rand. Required, so every new team states its budget: always set it from
+    /// FantasyRules.Budget (Fantasy:Budget), the one source of truth. No default here on purpose.
+    /// </summary>
+    public required decimal BudgetRemaining { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }

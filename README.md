@@ -52,19 +52,51 @@ Notes on these settings:
 
 - **Never commit secrets.** Use `.env` (or user-secrets) locally. When hosting, use environment variables such as `ConnectionStrings__Touchline` and `Supabase__Url`.
 - **Port 6543** is the Supabase transaction pooler, which suits a web API. Connect as `app_api_user`. `Program.cs` sets `No Reset On Close`, because the pooler hangs on the reset Npgsql otherwise sends when reusing a connection. That role can only read `football` and `sync`, and can read, insert and update `app`. It has no DELETE anywhere.
+- **Fantasy budget (`Fantasy__Budget`).** The starting budget is R100.0m, set in one place: the default of `FantasyRules.Budget` (`src/Touchline.Api/Fantasy/FantasyRules.cs`). It is deliberately not in `appsettings.json`. The only way to override it is the environment variable **`Fantasy__Budget`** (config key `Fantasy:Budget`), which beats everything else, including `.env`. **It should not be set on Railway or any other host**; if it is, delete it. The API logs the effective value once at startup as `Fantasy budget: 100.0`; check that line after every deploy. Team creation, squad validation, transfers, autopick, `GET /api/v1/rules` (`squad.budget`) and the team snapshot (`budgetRemaining` = budget − squad cost) all read this one value.
 - **Legacy JWT secret.** If the Supabase project still signs tokens with the legacy shared secret instead of JWT signing keys, also set `Supabase:JwtSecret`.
+
+## Health check
+
+`scripts/api-health-check.ps1` calls the main public routes against a running API and prints one line per check. Run it from the repo root on Windows PowerShell 5.1 or PowerShell 7:
+
+```powershell
+# Public routes only (Railway production by default)
+powershell -ExecutionPolicy Bypass -File .\scripts\api-health-check.ps1 -NoAuth
+# Against a local API (dotnet run --project src/Touchline.Api)
+powershell -ExecutionPolicy Bypass -File .\scripts\api-health-check.ps1 -NoAuth -BaseUrl http://localhost:5147
+# Also the signed-in and admin routes, as a test account
+powershell -ExecutionPolicy Bypass -File .\scripts\api-health-check.ps1 -Email test@example.com
+```
+
+| State | Meaning |
+|---|---|
+| UP | The route answered as expected |
+| WARN | The route works, but the data isn't right. For example: football data isn't fresh, fixtures past kickoff are still `Scheduled`, or `/health` reports `degraded` |
+| DOWN | No response, a 5xx, a 404, or an unexpected status. The note says why; for a 500 it gives the traceId to search for in the Railway logs |
+| SKIP | Not tested: nothing to test with, `-NoAuth`, or admin routes for a non-admin account |
+
+The exit code is 0 when nothing is DOWN and 1 otherwise.
+
+**Signing in.** Without `-NoAuth`, the script signs in to Supabase itself, so you never copy a token by hand:
+- **Key:** it needs the project's **publishable** key (`sb_publishable_…`, or the legacy anon key). It reads `SUPABASE_PUBLISHABLE_KEY` from `.env`, or asks for it at a prompt.
+- **Never the secret key.** The script refuses `sb_secret_…` and `service_role` keys. Never put a secret key in `.env` for this.
+- **Password:** typed in hidden. The password and token are never printed or saved.
 
 ## Endpoints (v1)
 
 | Method and path | Auth | What it returns |
 |---|---|---|
-| `GET /api/v1/health` | none | Whether the database is reachable, plus the latest sync job |
+| `GET /api/v1/health/live` | none | 200 whenever the process is up (no database call); the Railway health check |
+| `GET /api/v1/health` | none | 200 `ok`, 200 `degraded` (data stale), or 503 `unavailable` (database unreachable). Also `/health/ready` and `/health/freshness` |
 | `GET /api/v1/seasons/current` | none | The current PSL season (Sportmonks competition 806) |
 | `GET /api/v1/teams` | none | Clubs playing in the current PSL season (teams with a fixture in it) |
 | `GET /api/v1/players` | none | Players with position, current club, price and `available` (pickable this season) |
 | `GET /api/v1/fixtures?from=&to=` | none | Current-season fixtures with a status (Scheduled, Live, Finished or NoResult) |
-| `GET /api/v1/gameweeks?seasonId=` | none | Gameweeks from `app.gameweeks`, with `readyToScore` taken from `sync.gameweek_sync_status` |
+| `GET /api/v1/gameweeks?seasonId=` | none | Gameweeks from `app.gameweeks`, with `deadline` / `deadlineSast` and `readyToScore` taken from `sync.gameweek_sync_status` |
 | `GET /api/v1/me` | Bearer | The caller's `app.users` row, created on first sign-in. Needs migration 002. |
+| `GET /api/v1/news?category=&clubId=&page=&pageSize=` | none | South African football news, newest first, de-duplicated, with source and freshness ([`docs/api/news.md`](docs/api/news.md)) |
+| `GET /api/v1/news/categories` | none | Category ids for the filter, with counts |
+| `GET /api/v1/news/headlines?max=` | none | The web app's current headlines shape (compatibility) |
 
 ### Fantasy (Bearer; the user always comes from the token)
 
@@ -87,7 +119,23 @@ All need migrations 001–005 (`docs/migrations`). Rules: [`src/Touchline.Api/Fa
 | `POST /api/v1/fantasy/leagues/{id}/leave` | Leave (not the owner) |
 | `GET /api/v1/fantasy/leagues/{id}/standings?gameweek=N` | Standings; `overall` works as the id |
 
-GET fantasy endpoints return an `ETag` and answer `304` to a matching `If-None-Match`. Validation failures are `400` ProblemDetails with every broken rule in `errors`.
+GET fantasy endpoints return an `ETag` and answer `304` to a matching `If-None-Match`. Validation failures are `400` ProblemDetails with every broken rule in `errors` and, for each, a machine-readable rule name in `violations` (`docs/api/errors.md`). A `401` says why (`token_expired`: refresh and retry; `token_missing` / `token_invalid`: sign in).
+
+### Wizards and drafts (Bearer)
+
+For step-by-step screens. The full contract for the UI is [`docs/ui/wizard-contract.md`](docs/ui/wizard-contract.md).
+
+| Method and path | What it does |
+|---|---|
+| `POST /api/v1/fantasy/team/squad/validate` | Check a squad in progress (works before the team exists): budget left, positions filled vs needed, club counts, formation, bench, captaincy. Never saves |
+| `POST /api/v1/fantasy/team/lineup/validate` | Check a lineup or substitution on the saved squad. Never saves |
+| `POST /api/v1/fantasy/team/transfers/validate` | Check a transfer plan (Out and In may differ while choosing): bank, positions, clubs, cost and hit. Never saves |
+| `GET /api/v1/me/drafts` | My saved drafts (no payloads) |
+| `GET /api/v1/me/drafts/{kind}` | One draft: `onboarding`, `squad`, `lineup`, `transfers` or `league` |
+| `PUT /api/v1/me/drafts/{kind}` | Save (overwrite) `{ payload, version, step? }`; a stale `version` is `409 draft_stale` |
+| `DELETE /api/v1/me/drafts/{kind}` | Discard (marked cleared, never deleted) |
+
+`GET /api/v1/me` adds `onboarding.step` (`username`, `team`, `squad`, `done`), `hasDraft` and `drafts`. Drafts need migration 015 (touchline-sync V051); until it's applied they answer `503 drafts_unavailable` and everything else works. Drafts expire after `Drafts:ExpiryDays` (14).
 
 ### Admin (Bearer, `app.users.is_admin`)
 
@@ -101,6 +149,8 @@ GET fantasy endpoints return an `ETag` and answer `304` to a matching `If-None-M
 | `POST /api/v1/admin/prices/recalculate?windowId=N[&force=true]` | The once-per-window price run |
 | `PUT /api/v1/admin/players/{id}/price-override` | `{ seasonId, expectedMinutes?, price?, reason }` |
 | `PUT /api/v1/admin/players/{id}/available` | `{ available, reason, seasonId? }`: make a player pickable or not (needs 006) |
+
+**News** is read only from Postgres (`sync.news_cache`, written by the touchline-sync RSS job); the API never calls a news provider. Articles always keep their source and link to the publisher, and the article text is never returned. An unwritten feed is `503 news_unavailable`; an empty feed, a filter with no matches and a stale feed are separate `status` values.
 
 Paths match the existing Netlify functions, so the frontend can later point `VITE_API_BASE_URL` at this API. The response shapes are not identical yet:
 

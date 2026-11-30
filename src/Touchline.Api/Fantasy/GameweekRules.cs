@@ -52,11 +52,16 @@ public sealed class GameweekRules(FantasyRules rules)
     };
 
     /// <summary>
-    /// A gameweek can be finalised when the sync worker marked it complete, or when every fixture
-    /// in it has a final result (state 5, 7 or 8).
+    /// The legacy finalise gate, used only before migration 011 (settlement) is applied. Never finalises
+    /// on "all fixtures final" alone (runbook Part 1b): the sync worker must have marked the gameweek
+    /// complete, every fixture must be settled in the provider-state matrix (final, awarded, or won't
+    /// be played this gameweek) and at least one must have a final result. With 011, SettlementService
+    /// decides per fixture, and an admin's recorded resolution can stand in for the worker's evidence.
     /// </summary>
     public static bool CanFinalise(bool markedComplete, IReadOnlyCollection<short?> fixtureStates) =>
-        markedComplete || (fixtureStates.Count > 0 && fixtureStates.All(MatchStatusExtensions.IsFinal));
+        markedComplete
+        && fixtureStates.Any(MatchStatusExtensions.IsFinal)
+        && fixtureStates.All(s => MatchStateMatrix.For(s).Settled);
 }
 
 /// <summary>Private league rules (section 10).</summary>
@@ -130,13 +135,13 @@ public sealed class LeagueRules(FantasyRules rules)
     public RuleCheck CanJoin(int activeMembers, int maxMembers, bool alreadyMember)
     {
         var check = new RuleCheck();
-        if (alreadyMember) check.Fail("Your team is already in this league.");
-        else if (activeMembers >= maxMembers) check.Fail($"This league is full ({maxMembers} teams).");
+        if (alreadyMember) check.Fail("already_member", "Your team is already in this league.");
+        else if (activeMembers >= maxMembers) check.Fail("league_full", $"This league is full ({maxMembers} teams).");
         return check;
     }
 
     public static RuleCheck CanLeave(bool isOwner) =>
-        isOwner ? new RuleCheck().Fail("You own this league, so you can't leave it.") : RuleCheck.Ok();
+        isOwner ? new RuleCheck().Fail("owner_cannot_leave", "You own this league, so you can't leave it.") : RuleCheck.Ok();
 
     /// <summary>Highest points first; ties go to overall points, then username (A–Z).</summary>
     public static IReadOnlyList<RankedEntry> Rank(IEnumerable<StandingInput> entries) =>
