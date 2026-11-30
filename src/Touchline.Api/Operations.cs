@@ -43,6 +43,7 @@ public static class RateLimitPolicies
     public const string Standings = "standings";
     public const string Drafts = "drafts";
     public const string WizardChecks = "wizard-checks";
+    public const string Anonymous = "anonymous";
 
     public static IServiceCollection AddTouchlineRateLimits(this IServiceCollection services, IConfiguration config)
     {
@@ -65,6 +66,7 @@ public static class RateLimitPolicies
             limiter.AddPolicy(Standings, ctx => PerCaller(ctx, o.StandingsPerMinute));
             limiter.AddPolicy(Drafts, ctx => PerCaller(ctx, o.DraftSavesPerMinute));
             limiter.AddPolicy(WizardChecks, ctx => PerCaller(ctx, o.WizardChecksPerMinute));
+            limiter.AddPolicy(Anonymous, ctx => PerCaller(ctx, o.AnonymousPerMinute));
             limiter.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
                 ctx.Request.Headers.Authorization.Count > 0
                     ? RateLimitPartition.GetNoLimiter("signed-in")

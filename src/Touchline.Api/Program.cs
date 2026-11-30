@@ -85,6 +85,7 @@ builder.Services.AddScoped<LeagueService>();
 builder.Services.AddScoped<FantasyTeamService>();
 builder.Services.AddScoped<SafeWriteService>();
 builder.Services.AddScoped<DraftService>();
+builder.Services.AddScoped<AdService>();
 builder.Services.Configure<DraftOptions>(builder.Configuration.GetSection(DraftOptions.SectionName));
 builder.Services.AddScoped<WizardService>();
 builder.Services.AddScoped<PricingService>();
