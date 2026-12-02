@@ -41,7 +41,7 @@ public sealed class FantasyContextService(TouchlineDbContext db, FootballService
     /// request never edits the following week. With <paramref name="requireTarget"/>, naming no
     /// gameweek is 400 target_gameweek_required.
     /// </summary>
-    public static GameweekInfo WritableGameweek(FantasyContext ctx, int? requestedNumber, int? requestedId, bool requireTarget, object? current = null)
+    public static GameweekInfo WritableGameweek(FantasyContext ctx, int? requestedNumber, int? requestedId, bool requireTarget, object? current = null, bool allowUnsettledPrevious = false)
     {
         if (requireTarget && requestedNumber is null && requestedId is null)
         {
@@ -53,7 +53,7 @@ public sealed class FantasyContextService(TouchlineDbContext db, FootballService
             "There's no upcoming gameweek to change. An admin needs to create the next gameweeks.", "No upcoming gameweek",
             code: ErrorCodes.GameweekLocked);
 
-        if (!next.ChangesOpen)
+        if (!next.ChangesOpen && !allowUnsettledPrevious)
         {
             throw new ConflictException(
                 $"Changes for Gameweek {next.Number} open after the previous gameweek's matches are finished. The deadline is {next.Deadline:yyyy-MM-dd HH:mm} UTC.",

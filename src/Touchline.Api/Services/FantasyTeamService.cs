@@ -95,7 +95,9 @@ public sealed class FantasyTeamService(
     {
         var ctx = await contexts.LoadAsync(user, trackTeam: true, ct);
         var team = ctx.RequireTeam();
-        var gameweek = FantasyContextService.WritableGameweek(ctx, request.Gameweek, request.GameweekId, _rules.RequireTargetGameweek);
+        var isFirstSquad = !await squads.HasAnySquadAsync(team.Id, ct);
+        var gameweek = FantasyContextService.WritableGameweek(ctx, request.Gameweek, request.GameweekId,
+            _rules.RequireTargetGameweek, allowUnsettledPrevious: isFirstSquad);
 
         var selection = request.ToSelection();
         var players = await data.LoadPlayersAsync(ctx.Season.Id, selection.AllPlayers, ct);

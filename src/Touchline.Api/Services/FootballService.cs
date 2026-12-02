@@ -16,7 +16,8 @@ public sealed class FootballService(
     /// work with a R300.0m budget.
     /// </summary>
     public decimal DefaultPrice(Position position) =>
-        position == Position.Unknown ? fantasy.Value.Pricing.Goalkeeper.Min : fantasy.Value.Pricing.RangeFor(position).Min;
+        Math.Max(fantasy.Value.Pricing.MinimumPlayerPrice,
+            position == Position.Unknown ? fantasy.Value.Pricing.Goalkeeper.Min : fantasy.Value.Pricing.RangeFor(position).Min);
 
     public Task<SeasonSummary?> GetCurrentPslSeasonAsync(CancellationToken ct = default)
     {

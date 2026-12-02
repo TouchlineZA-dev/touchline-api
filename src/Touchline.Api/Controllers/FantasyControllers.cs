@@ -422,6 +422,20 @@ public sealed class AdminController(
         return Ok(await pricing.RecalculateAsync(windowId, force, ct));
     }
 
+    [HttpGet("prices/minimum-floor-preview")]
+    public async Task<IActionResult> PreviewMinimumPriceFloor([FromQuery] int seasonId, CancellationToken ct)
+    {
+        await RequireAdminAsync(ct);
+        return Ok(await pricing.PreviewMinimumPriceAsync(seasonId, ct));
+    }
+
+    [HttpPost("prices/minimum-floor")]
+    public async Task<IActionResult> ApplyMinimumPriceFloor(PriceFloorRequest request, CancellationToken ct)
+    {
+        await RequireAdminAsync(ct);
+        return Ok(await pricing.ApplyMinimumPriceAsync(request, ct));
+    }
+
     [HttpPut("players/{id:int}/price-override")]
     public async Task<IActionResult> PriceOverride(int id, PriceOverrideRequest request, CancellationToken ct)
     {
