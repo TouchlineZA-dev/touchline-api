@@ -49,7 +49,7 @@ public sealed class OpenApiTests
         var paths = doc["paths"]!.AsObject();
 
         var routes = api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
-            .Select(e => "/" + e.RoutePattern.RawText!.Replace(":int", ""))
+            .Select(e => "/" + e.RoutePattern.RawText!.Replace(":int", "").Replace(":long", ""))
             .Where(r => r.StartsWith("/api/v1/", StringComparison.Ordinal))
             .Distinct().ToList();
         Assert.All(routes, r => Assert.True(paths.ContainsKey(r), $"{r} is missing from the OpenAPI document"));

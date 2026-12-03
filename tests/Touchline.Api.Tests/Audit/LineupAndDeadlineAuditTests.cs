@@ -96,7 +96,7 @@ public sealed class LineupAndDeadlineAuditTests(FootballDbFixture f) : IClassFix
         var client = await ManagerWithSquadAsync(f, pool);
         var before = await Ok(await client.GetAsync($"/api/v1/fantasy/team/squad?gameweek={await NumberAsync(pool.NextGameweek)}"));
 
-        await AtAsync(f, pool.NextDeadline.AddMinutes(1), async () =>
+        await AtAsync(f, pool.AfterNextFinished, async () =>
         {
             var swap = Cheap().Swap("c5-mid1", "TMP").Swap("c13-mid1", "c5-mid1").Swap("TMP", "c13-mid1");
             var r = await Send(PutLineup(client, pool, swap, pool.NextGameweek));
@@ -144,7 +144,7 @@ public sealed class LineupAndDeadlineAuditTests(FootballDbFixture f) : IClassFix
         Skip.If(f.SkipReason is not null, f.SkipReason);
         var pool = await EnsureAsync(f);
         var client = await ManagerWithSquadAsync(f, pool);
-        await AtAsync(f, pool.NextDeadline.AddMinutes(1), async () =>
+        await AtAsync(f, pool.AfterNextFinished, async () =>
         {
             var chip = await Send(client.PostAsJsonAsync("/api/v1/fantasy/team/chips", new { chip = "bench_boost", gameweekId = pool.NextGameweek }));
             AssertError(chip, HttpStatusCode.Conflict, "gameweek_locked");
@@ -180,7 +180,7 @@ public sealed class LineupAndDeadlineAuditTests(FootballDbFixture f) : IClassFix
     {
         Skip.If(f.SkipReason is not null, f.SkipReason);
         var pool = await EnsureAsync(f);
-        await AtAsync(f, pool.NextDeadline.AddMinutes(1), async () =>
+        await AtAsync(f, pool.AfterNextFinished, async () =>
         {
             var client = await ManagerWithTeamAsync(f, "Late Entry");
             // The first squad goes to the open week (the later one); naming the locked week is refused.
