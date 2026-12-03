@@ -27,6 +27,12 @@ public static class OpenApiSetup
             o.AddOperationTransformer((operation, context, _) =>
             {
                 var path = context.Description.RelativePath ?? "";
+                // Social routes (only present when Social:Enabled is true) carry their own error contract.
+                if (Social.SocialOpenApi.IsSocialPath(path))
+                {
+                    Social.SocialOpenApi.Apply(operation, context);
+                    return Task.CompletedTask;
+                }
                 var authed = path.StartsWith("api/v1/me", StringComparison.Ordinal) || path.StartsWith("api/v1/fantasy", StringComparison.Ordinal)
                              || path.StartsWith("api/v1/admin", StringComparison.Ordinal);
                 operation.Responses ??= new OpenApiResponses();

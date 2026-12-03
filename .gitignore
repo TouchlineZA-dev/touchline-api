@@ -489,3 +489,9 @@ appsettings.*.local.json
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# The team's language term sheet and exports of it: never commit (scripts/social/import-language-terms.sh).
+*.xlsx
+*.xls
+*.csv
+Touchline_Language_Terms*
