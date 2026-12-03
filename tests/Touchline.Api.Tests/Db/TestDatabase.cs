@@ -7,13 +7,14 @@ namespace Touchline.Api.Tests.Db;
 /// <summary>A disposable database: an admin connection for seeding and the API's restricted one.</summary>
 /// <param name="AdminConnectionString">Superuser. Seeds football/sync rows the API can't write.</param>
 /// <param name="ApiConnectionString">app_api_user, with exactly the grants and RLS the migrations give it.</param>
-public sealed record TestDb(string Name, string AdminConnectionString, string ApiConnectionString);
+/// <param name="SocialConnectionString">social_api_user (migration 017 and later), the social module's own role.</param>
+public sealed record TestDb(string Name, string AdminConnectionString, string ApiConnectionString, string SocialConnectionString);
 
 /// <summary>
 /// Builds throwaway PostgreSQL databases from the CANONICAL schema: touchline-sync's Flyway
 /// migrations (pinned copy in tests/db/flyway, see tests/db/flyway/PIN.md, or a live checkout via
 /// TOUCHLINE_FLYWAY_DIR), then this repo's pending migrations (docs/migrations 007 and later, the
-/// ones not yet in the pinned set), then tests/db/supplement (objects that exist in production but
+/// ones not yet in the pinned set, including the social module's 017–020 last), then tests/db/supplement (objects that exist in production but
 /// not in any migration, such as football.standings).
 ///
 /// Server: TOUCHLINE_TEST_PG (an admin connection string to any PostgreSQL 15+ server, e.g. a local
@@ -29,6 +30,9 @@ public static class TestDatabase
 
     /// <summary>Password the test sets for app_api_user (the migrations' own role passwords are never used).</summary>
     private const string ApiRolePassword = "api-test-only";
+
+    /// <summary>Password the test sets for social_api_user (migration 017 creates the role without one).</summary>
+    private const string SocialRolePassword = "social-test-only";
 
     private static readonly SemaphoreSlim Gate = new(1, 1);
     /// <summary>Role and grant changes are cluster-wide catalog updates; parallel test classes create databases one at a time.</summary>
@@ -123,6 +127,9 @@ public static class TestDatabase
             }
             foreach (var script in extraScripts) await Exec(conn, script);
             await Exec(conn, $"ALTER ROLE app_api_user WITH LOGIN PASSWORD '{ApiRolePassword}'");
+            // The social role exists once any database on the server has migration 017 (roles are cluster-wide).
+            await Exec(conn, "DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'social_api_user') THEN " +
+                $"ALTER ROLE social_api_user WITH LOGIN PASSWORD '{SocialRolePassword}'; END IF; END $$;");
         }
 
         var apiCs = new NpgsqlConnectionStringBuilder(server)
@@ -131,7 +138,13 @@ public static class TestDatabase
             Username = "app_api_user",
             Password = ApiRolePassword,
         }.ToString();
-        return new TestDb(name, adminCs, apiCs);
+        var socialCs = new NpgsqlConnectionStringBuilder(server)
+        {
+            Database = name,
+            Username = "social_api_user",
+            Password = SocialRolePassword,
+        }.ToString();
+        return new TestDb(name, adminCs, apiCs, socialCs);
     }
 
     /// <summary>Runs SQL on the admin connection (seeding football/sync rows, simulating the worker).</summary>
