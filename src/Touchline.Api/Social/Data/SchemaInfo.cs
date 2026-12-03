@@ -1,0 +1,62 @@
+namespace Touchline.Api.Social.Data;
+
+/// <summary>
+/// Which optional tables and columns are live, read once from information_schema and cached. information_schema
+/// lists only objects the connecting role has a privilege on, so a column that exists but isn't granted to
+/// social_api_user counts as missing, which is exactly when selecting it would fail. Code checks this before
+/// using anything a later migration adds, so it never crashes on a column that isn't live yet (CLAUDE.md).
+/// The cache is refreshed after <see cref="RefreshAfter"/> so a migration applied while the service runs is
+/// picked up without a restart. If the database can't be reached, nothing is cached and the error surfaces.
+/// </summary>
+public sealed class SchemaInfo(Db db, TimeProvider time)
+{
+    public static readonly TimeSpan RefreshAfter = TimeSpan.FromMinutes(10);
+
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private Snapshot? _snapshot;
+
+    private sealed record Snapshot(HashSet<string> Tables, HashSet<string> Columns, DateTimeOffset LoadedAt);
+
+    public async Task<bool> HasColumnAsync(string schema, string table, string column, CancellationToken ct = default) =>
+        (await LoadAsync(ct)).Columns.Contains($"{schema}.{table}.{column}");
+
+    public async Task<bool> HasTableAsync(string schema, string table, CancellationToken ct = default) =>
+        (await LoadAsync(ct)).Tables.Contains($"{schema}.{table}");
+
+    /// <summary>
+    /// Migration 003 (hardening) is live: signed resolutions, the verifier's tables. Until it is, resolution refuses to
+    /// run (503 schema_not_ready), the verifier idles and responses carry verified = null.
+    /// </summary>
+    public async Task<bool> HardeningAsync(CancellationToken ct = default) =>
+        await HasTableAsync("social", "call_resolutions", ct) && await HasTableAsync("social", "chain_verification", ct)
+        && await HasTableAsync("social", "integrity_failures", ct) && await HasColumnAsync("social", "calls", "verification_failed_at", ct);
+
+    /// <summary>Forget the cache (tests, or after a known migration).</summary>
+    public void Reset() => _snapshot = null;
+
+    private async Task<Snapshot> LoadAsync(CancellationToken ct)
+    {
+        var current = _snapshot;
+        if (current is not null && time.GetUtcNow() - current.LoadedAt < RefreshAfter) return current;
+        await _gate.WaitAsync(ct);
+        try
+        {
+            current = _snapshot;
+            if (current is not null && time.GetUtcNow() - current.LoadedAt < RefreshAfter) return current;
+            var tables = await db.QueryAsync("""
+                SELECT table_schema || '.' || table_name AS name FROM information_schema.tables
+                WHERE table_schema IN ('app', 'football', 'social')
+                """, null, r => r.GetString(0), ct);
+            var columns = await db.QueryAsync("""
+                SELECT table_schema || '.' || table_name || '.' || column_name AS name FROM information_schema.columns
+                WHERE table_schema IN ('app', 'football', 'social')
+                """, null, r => r.GetString(0), ct);
+            _snapshot = new Snapshot(tables.ToHashSet(StringComparer.Ordinal), columns.ToHashSet(StringComparer.Ordinal), time.GetUtcNow());
+            return _snapshot;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+}

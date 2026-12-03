@@ -18,6 +18,10 @@ These SQL files create and change the `app` tables that touchline-api owns. They
 | `012_admin_audit_log.sql` | Insert-only audit log of every admin route call (Sprint 7, not applied yet) |
 | `015_wizard_drafts.sql` | Wizard drafts: save and resume unfinished input per manager (onboarding, squad, lineup, transfers, league). Cleared by UPDATE, never deleted (audit 25 Nov 2026, not applied yet) |
 | `016_advertising_platform.sql` | Soccer-product advertisers, ad placements, campaigns, creatives and anonymous event tracking (not applied yet) |
+| `017_social_schema.sql` | Social module: the `social` schema, the `social_api_user` role (no password), its grants, RLS and the append-only triggers (**pending**) |
+| `018_social_reveal_reporter.sql` | Social module: the signed `reveal_reporter` moderator action (**pending**) |
+| `019_social_hardening.sql` | Social module: hardening after the 2026-11-28 review (lock rules, signed Call resolutions, verifier tables) (**pending**) |
+| `020_social_language_terms.sql` | Social module: language terms, link rules and language events (**pending**; the term import runs after it) |
 
 touchline-sync keeps the same SQL as Flyway versions, so a Flyway run there is a no-op for anything already applied here:
 
@@ -38,17 +42,41 @@ touchline-sync keeps the same SQL as Flyway versions, so a Flyway run there is a
 | 013, 014 | not used (V049 and V050 are the sync owner's) |
 | 015 | V051 |
 | 016 | V052 |
+| 017–020 | V053–V056 (pending: the next free versions after the existing ones, in order) |
 
 `016_advertising_platform.sql` is currently present in touchline-api only. Mirror it unchanged to touchline-sync as V052 before applying that repository's Flyway migration or enabling ads in production.
 
-Change both copies together. From 007 on, file NNN is Flyway V(NNN+36). V039–V041, V049 (operations, renamed from V042) and V050 (API handoff fixes) are the sync owner's, so 013 and 014 are skipped here. The API's database tests apply the pinned Flyway set (`tests/db/flyway`) and then these files from 007 on, so a new file here is tested before it reaches touchline-sync.
+Change both copies together. From 007 on, file NNN is Flyway V(NNN+36). V039–V041, V049 (operations, renamed from V042) and V050 (API handoff fixes) are the sync owner's, so 013 and 014 are skipped here. The API's database tests apply the pinned Flyway set (`tests/db/flyway`) and then these files from 007 on (the API's, then the social 017–020), so a new file here is tested before it reaches touchline-sync. The social SQL behaviour checks (`tests/db/social/social_schema_test.sql`) run on top, as `social_api_user`.
 
 The API code works before a new file is applied: it checks for new tables and columns (`Data/SchemaFeatures.cs`) and falls back to the old behaviour.
 
 Rules for these files:
 
 - Every file is safe to run twice (`IF NOT EXISTS`, guarded constraints, repeatable grants, seed rows skipped if present).
-- Only the `app` schema and grants. Never write to `football` or `sync`. No `DELETE` or `DROP` on data tables.
+- Only the `app` schema and grants (the social files 017–020: only the `social` schema, its role and grants). Never write to `football` or `sync`. No `DELETE` or `DROP` on data tables.
 - The `football` and `sync` schemas come from touchline-sync's Flyway migrations. The app-schema files above are mirrored there and are safe to rerun, so Flyway doesn't recreate or break anything applied by hand.
 - If the SQL Editor offers to enable row-level security on new tables, any new table also needs a policy for `app_api_user` (see 005), or the API can't read or write it.
 - Add new changes as the next number. Don't edit a file that has already been run; write a new one.
+
+## Social migrations 017–020 (pending, for Phatu)
+
+017–020 belong to the social module (moved unchanged from TouchlineZA-dev/social_interactive v0.2.0, where they were
+001–004; only the header comments are new; [docs/social/README.md](../social/README.md)). **None of them is applied
+anywhere yet.** The API runs fine without them while `Social__Enabled` is false (the default).
+
+1. **Phatu applies them in touchline-sync** as the next free Flyway versions after the existing ones (V053–V056 if those
+   are still free, by the NNN+36 rule below), **in order** 017, 018, 019, 020, with an owner account. Each is safe to rerun.
+   Unlike the files above, they create the `social` schema (not `app`) and a role, and grant `social_api_user` SELECT on the
+   `football` tables it reads and on a few `app.users` columns.
+2. **The `social_api_user` password** is set by Phatu in the Supabase SQL editor only (`ALTER ROLE social_api_user WITH
+   LOGIN PASSWORD '…'`), stored in the password manager, and given to the host as `ConnectionStrings__Social`. It is
+   never written in a migration, a file or a ticket.
+3. **The term import runs after 020**, by Phatu, with the owner role (never `social_api_user`), dry run first:
+
+   ```bash
+   LANGUAGE_IMPORT_CONNECTION="<owner connection, from the password manager>" scripts/social/import-language-terms.sh --dry-run --i-am-phatu
+   LANGUAGE_IMPORT_CONNECTION="<owner connection, from the password manager>" scripts/social/import-language-terms.sh --i-am-phatu
+   ```
+
+   It prints counts only, never terms. The term sheet is never committed (`.gitignore` covers `*.xlsx`, `*.csv` exports of
+   it). Until it runs, nothing is blocked by language or links.

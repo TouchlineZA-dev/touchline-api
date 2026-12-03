@@ -37,7 +37,7 @@ public sealed class SecurityAuditTests(FootballDbFixture f) : IClassFixture<Foot
         {
             if (e.Metadata.GetMetadata<IAuthorizeData>() is null || e.Metadata.GetMetadata<IAllowAnonymous>() is not null) continue;
             var raw = "/" + e.RoutePattern.RawText!;
-            var path = raw.Replace("{id:int}", "1").Replace("{id}", "1").Replace("{kind}", "squad").Replace("{chip}", "bench_boost");
+            var path = raw.Replace("{id:int}", "1").Replace("{id:long}", "1").Replace("{id}", "1").Replace("{kind}", "squad").Replace("{chip}", "bench_boost");
             foreach (var method in e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? ["GET"])
             {
                 list.Add((new HttpMethod(method), path));

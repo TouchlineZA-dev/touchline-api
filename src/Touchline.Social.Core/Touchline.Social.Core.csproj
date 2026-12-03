@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Rules with no database, web or package dependencies: integrity (hashing, signing, chains, field
+    encryption), Call templates and resolution, scoring, reputation, live-feed wording and text checks.
+    Keep it that way so it can be tested on its own.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Touchline.Social.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -35,6 +35,16 @@ public static class AuditWorld
         DateTimeOffset FourthDeadline)
     {
         public int this[string key] => P[key];
+
+        /// <summary>
+        /// When changes for the later gameweek open: the next gameweek has no fixtures, so it counts as finished once its
+        /// last (SAST) date has passed, and changes for the following week open only then (GameweekService.HasFinished,
+        /// gameweek_window_closed before it). A day before the later deadline.
+        /// </summary>
+        public DateTimeOffset AfterNextFinished => NextDeadline.AddDays(6);
+
+        /// <summary>When changes for the fourth gameweek open (see <see cref="AfterNextFinished"/>).</summary>
+        public DateTimeOffset AfterLaterFinished => LaterDeadline.AddDays(6);
     }
 
     public static readonly (string Code, short Position, decimal[] Prices)[] Roster =

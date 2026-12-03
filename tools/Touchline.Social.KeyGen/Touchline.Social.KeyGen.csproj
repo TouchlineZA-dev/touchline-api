@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Prints new integrity keys for .env and the Railway variables. Run locally; never commit its output. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Touchline.Social.Core\Touchline.Social.Core.csproj" />
+  </ItemGroup>
+</Project>

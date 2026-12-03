@@ -29,8 +29,8 @@ public sealed class TransferAndChipAuditTests(FootballDbFixture f) : IClassFixtu
         purchaseCost = quote.GetProperty("purchaseCost").GetDecimal(),
     }, ("Idempotency-Key", key));
 
-    /// <summary>Runs the body in the week after the team's first, where the normal allowance applies.</summary>
-    private Task InSecondWeek(Pool pool, Func<Task> body) => AtAsync(f, pool.NextDeadline.AddMinutes(1), body);
+    /// <summary>Runs the body in the week after the team's first, where the normal allowance applies, once that week's changes are open.</summary>
+    private Task InSecondWeek(Pool pool, Func<Task> body) => AtAsync(f, pool.AfterNextFinished, body);
 
     // ---- Area 4: transfers -----------------------------------------------------------------------
 
@@ -55,7 +55,7 @@ public sealed class TransferAndChipAuditTests(FootballDbFixture f) : IClassFixtu
         });
         // A week with no transfers still gives only 1 free transfer the week after (no rollover).
         var fresh = await ManagerWithSquadAsync(f, pool);
-        await AtAsync(f, pool.LaterDeadline.AddMinutes(1), async () =>
+        await AtAsync(f, pool.AfterLaterFinished, async () =>
         {
             var q = await Preview(fresh, pool, pool.FourthGameweek, ["c9-att1", "c10-att1"], ["c15-att1", "c15-att2"]);
             Assert.Equal(1, q.GetProperty("freeTransfersBefore").GetInt32());
@@ -245,7 +245,7 @@ public sealed class TransferAndChipAuditTests(FootballDbFixture f) : IClassFixtu
         var pool = await EnsureAsync(f);
         var client = await ManagerWithSquadAsync(f, pool);
         await Ok(await client.PostAsJsonAsync("/api/v1/fantasy/team/chips", new { chip = "bench_boost", gameweekId = pool.NextGameweek }));
-        await AtAsync(f, pool.NextDeadline.AddMinutes(1), async () =>
+        await AtAsync(f, pool.AfterNextFinished, async () =>
         {
             AssertError(await Send(client.PostAsJsonAsync("/api/v1/fantasy/team/chips", new { chip = "bench_boost", gameweekId = pool.LaterGameweek })),
                 HttpStatusCode.BadRequest, "rule_violation", "chip_used");

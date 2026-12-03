@@ -53,4 +53,16 @@ public static class SupabaseAuthSetup
         services.AddAuthorization();
         return services;
     }
+
+    /// <summary>Requests under this path are SignalR hubs (/hubs/live). Hubs exist only when Social:Enabled is true.</summary>
+    public const string HubPathPrefix = "/hubs";
+
+    /// <summary>
+    /// A hub request carrying its token in the query string (and not in a header). Browsers can't send headers on
+    /// WebSockets, so the social module (Social/SocialModule.cs) reads ?access_token= for these requests only.
+    /// </summary>
+    public static bool IsHubTokenRequest(HttpRequest request) =>
+        request.Path.StartsWithSegments(HubPathPrefix)
+        && request.Headers.Authorization.Count == 0
+        && !string.IsNullOrEmpty(request.Query["access_token"]);
 }

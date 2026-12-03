@@ -95,3 +95,130 @@ Every 400 has `violations`: one `{ "rule", "message" }` per problem, in the same
   - each transfer with its prices;
   - money and hits;
   - the time.
+
+## Social module (`/api/v1/social`, off by default)
+
+These codes come from the social module (threads, Calls, live rooms, moderation; [docs/social/README.md](../social/README.md)),
+which only exists when `Social__Enabled` is true. Same problem-details format and stable `code` as above; 400s with several
+problems also carry `errors` (a list of messages). Hub errors (`/hubs/live`) use the same codes
+([live-rooms.md](../social/live-rooms.md) explains how to read them). Every route and its codes: [social/endpoints.md](../social/endpoints.md).
+
+```json
+{ "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10", "title": "Conflict", "status": 409,
+  "detail": "This match has kicked off: Calls and votes are locked.", "code": "call_locked" }
+```
+
+### Sign-in and accounts
+
+| Code | Status | Meaning | What the app does |
+|---|---|---|---|
+| `token_missing` | 401 | No `Authorization: Bearer` header (or no `access_token` on the hub) | Sign in |
+| `token_expired` | 401 | The Supabase token expired (`retry: refresh`) | Refresh the session and retry once |
+| `token_invalid` | 401 | Wrong project, audience or signature, or malformed (`retry: sign_in`) | Sign in again |
+| `profile_required` | 403 | Valid token, but no Touchline profile yet | Call touchline-api `GET /api/v1/me`, then retry |
+| `account_suspended` | 403 | The account is suspended (or inactive) | Explain; no retry |
+| `account_deleted` | 403 | The account was deleted | Sign out |
+| `not_moderator` | 403 | A moderator-only route | Hide the action |
+
+### Requests
+
+| Code | Status | Meaning |
+|---|---|---|
+| `invalid_request` | 400 | A body, query or value the API can't read (missing field, wrong type, unknown `sort`/`status`/`period`, bad `side` or `action`) |
+| `invalid_text` | 400 | Text empty after cleaning, or too long (titles 120, posts 4000, messages 500, reasoning 1000, notes and reasons 500) |
+| `invalid_call` | 400 | Unknown template, bad or missing parameters, or confidence outside 50-100; `errors` lists each problem |
+| `invalid_parent` | 400 | `parentId` isn't a post in this thread |
+| `invalid_reaction` | 400 | Not one of the reaction keys (hub) |
+| `invalid_target` | 400 | `targetType` isn't thread, post, room_message or room |
+| `invalid_record_type` | 400 | Verification `type` isn't a record type |
+| `invalid_chain` | 400 | Not a chain name (`threads`, `mod`, `thread:{id}`, `room:{id}`) |
+| `own_call` | 400 | You can't vote on your own Call |
+| `request_too_large` | 413 | Body over 64 KB |
+| `rate_limited` | 429 | Too many requests for this fan; wait (`Retry-After`) and retry |
+
+### Language, links and mutes
+
+Everything a fan types goes through the language and link policy before it's signed or stored: thread titles, post
+bodies and edits, Call reasoning, private room names, room chat (REST and the hub), report notes and moderators'
+reasons. The checks run in this order across all the request's fields: hate, then links, then swearing, then softening.
+
+**Every refusal here has the same body**, on REST (as problem details) and on the hub (as the error message):
+
+```json
+{ "code": "keep_it_clean", "title": "Keep it clean",
+  "message": "Touchline is a clean space for every fan. Your post has language we don't allow, so please edit it and try again.",
+  "strike": false, "mutedUntil": null }
+```
+
+- `mutedUntil` is an ISO-8601 UTC instant (`"2026-12-04T12:05:00Z"`) or `null`.
+- REST bodies also carry the usual `type`, `status` and `detail` (the same text as `message`).
+- On the hub, the HubException message is this JSON after `HubException: ` (see [live-rooms.md](../social/live-rooms.md)).
+- No response, and nothing the fan can see, ever names the matched word, phrase, list or link rule.
+
+| Code | Status | When | Title | Message | `strike` | `mutedUntil` |
+|---|---|---|---|---|---|---|
+| `blocked_content` | 400 | Hate speech, slurs, threats or harassment; an adult link (.xxx, .porn, .sex, .adult, or a site the sheet blocks as adult) or a hate word or explicit word inside a link | Post not published | Touchline has zero tolerance for hate speech, slurs, threats or harassment. This wasn't posted, and your account is muted for 24 hours. Repeated breaks can lead to a permanent ban. | `true` | when the 24-hour mute ends |
+| `keep_it_clean` | 400 | Swearing | Keep it clean | Touchline is a clean space for every fan. Your post has language we don't allow, so please edit it and try again. | `false` | `null` |
+| `keep_it_clean_cooldown` | 400 | The 5th swearing refusal within an hour, and anything posted during the 15 minutes after it | Take a breather | You've tried to post blocked language a few times. You can post again in 15 minutes. | `false` | when the cooldown ends |
+| `muted` | 403 | Any write while muted: posts, edits, threads, Calls, votes, room names, chat messages, reactions. **Not reports:** a muted fan can still report (team decision; the note still goes through the language policy and the reports rate limit applies) | You're muted | You broke Touchline's community rules, so you can't post or chat until {time}. You can still read and follow matches. ({time} is South African time, e.g. "14:05 on 4 December (SAST)") | `false` | when the mute ends |
+| `link_not_allowed` | 400 | A link to a site that isn't on the trusted list (unknown sites, link shorteners, IP addresses, blocked domains) | Link not allowed | Links are only allowed to trusted football and news sites. | `false` | `null` |
+
+**Front end.**
+- **`blocked_content` and `muted`:** show the `title` and `message` in a **modal**, not a toast. These mean a strike or a
+  mute, and the fan needs to read them.
+- **Times:** when `mutedUntil` is present, show it in the fan's local time ("You can post again at 14:05"), and disable
+  the composer until then.
+- **The other codes:** show the title and message inline next to the composer and **keep what the fan typed**, so they
+  can edit it and try again.
+- **Softened words:** these aren't refused. The saved post simply has the replacement word, so show the returned body,
+  not what was typed.
+- **While muted:** reading, following matches, joining rooms and **reporting** still work; every other write gets `muted`.
+  Keep the Report action available to a muted fan.
+
+### Not found
+
+| Code | Status | Meaning |
+|---|---|---|
+| `thread_not_found` | 404 | No such thread, or (anonymous) a fixture/team/player thread nobody signed in has opened yet |
+| `post_not_found` | 404 | No such post |
+| `call_not_found` | 404 | No such Call |
+| `room_not_found` | 404 | No such room, or an invite code that doesn't match a room |
+| `fixture_not_found` | 404 | No such fixture in `football.fixtures` |
+| `team_not_found` | 404 | No such team |
+| `player_not_found` | 404 | No such player |
+| `user_not_found` | 404 | No such user |
+| `target_not_found` | 404 | The reported or moderated item doesn't exist |
+| `report_not_found` | 404 | No such report |
+| `record_not_found` | 404 | No such record (or it has no ledger entry) |
+| `chain_not_found` | 404 | The chain has no entries from that point |
+| `checkpoint_not_found` | 404 | No checkpoint has been made yet |
+
+### Conflicts and state
+
+| Code | Status | Meaning |
+|---|---|---|
+| `not_author` | 403 | Only the author can edit a post |
+| `not_a_member` | 403 | A private room you haven't joined (also for verifying its chain or messages) |
+| `edit_window_closed` | 409 | Posts can be edited for 15 minutes after posting |
+| `not_editable` | 409 | A Call's post can never be edited |
+| `not_votable` | 409 | Calls take agree/disagree votes, not upvotes |
+| `post_hidden` | 409 | The post (or Call) was hidden by a moderator |
+| `thread_hidden` | 409 | The thread was hidden by a moderator |
+| `thread_race` | 409 | A system thread was created at the same moment; retry (shouldn't happen in practice) |
+| `call_locked` | 409 | The match has kicked off: no new Calls or votes |
+| `call_exists` | 409 | You already made this kind of Call on this match |
+| `already_voted` | 409 | You already voted on this Call (votes can't change) |
+| `no_kickoff_time` | 409 | The fixture has no kickoff time yet, so it can't take Calls |
+| `room_closed` | 409 | Chat isn't open (too early, or after the match): read-only |
+| `room_hidden` | 409 | A moderator closed the room (also refuses hub JoinRoom) |
+| `room_limit_reached` | 409 | At most 3 private rooms per fan per match |
+| `already_reported` | 409 | You already reported this item |
+| `report_resolved` | 409 | The report was already resolved |
+| `no_change` | 409 | Hiding something already hidden, or unhiding something visible |
+
+### Availability
+
+| Code | Status | Meaning |
+|---|---|---|
+| `database_unavailable` | 503 | The database can't be reached right now; retry shortly |
+| `schema_not_ready` | 503 | A feature needs a migration that isn't live yet (the club filter needs `app.users.favourite_club_id`; revealing a reporter needs migration 018; resolving Calls, and closing a report on an item that's already hidden, need migration 019) |

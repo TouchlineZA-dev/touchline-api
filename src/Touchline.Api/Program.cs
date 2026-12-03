@@ -6,6 +6,7 @@ using Touchline.Api;
 using Touchline.Api.Data;
 using Touchline.Api.Fantasy;
 using Touchline.Api.Services;
+using Touchline.Api.Social;
 using Touchline.Api.Users;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,12 +20,17 @@ if (builder.Environment.IsDevelopment())
 // Staging and Production refuse to start with incomplete or unsafe configuration.
 StartupValidation.ThrowIfInvalid(builder.Configuration, builder.Environment);
 
+// Social module (docs/social/README.md): OFF unless Social:Enabled is true. When off, nothing below registers or maps
+// anything social, and the social controllers are removed, so the API behaves exactly as without the module.
+var socialEnabled = SocialOptions.IsEnabled(builder.Configuration);
+
 builder.Services
     .AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
     // A request the API can't read (missing field, wrong type, bad JSON) gets the same shape as every other
     // 400: a machine-readable code, "errors" as a list of messages, and "violations" naming each field.
-    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = Touchline.Api.Controllers.InvalidRequest.Create);
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = Touchline.Api.Controllers.InvalidRequest.Create)
+    .AddSocialControllers(socialEnabled);
 builder.Services.AddProblemDetails();
 builder.Services.AddTouchlineOpenApi();
 builder.Services.AddHttpContextAccessor();
@@ -108,6 +114,11 @@ builder.Services.AddCors(o => o.AddPolicy(FrontendCors, p => p
     .AllowAnyMethod()
     .WithExposedHeaders("ETag")));
 
+if (socialEnabled)
+{
+    builder.Services.AddSocial(builder.Configuration, builder.Environment, allowedOrigins);
+}
+
 // Port: an explicit URL setting wins (launchSettings, ASPNETCORE_URLS, --urls). Otherwise listen on PORT when the
 // host sets it (Railway does), else 8080. The host's public domain must target the same port (docs/api/deployment.md).
 if (string.IsNullOrWhiteSpace(builder.Configuration["urls"]))
@@ -149,11 +160,20 @@ app.Use(async (context, next) =>
     await next();
 });
 
+if (socialEnabled)
+{
+    app.UseSocialRequests(maxBody);
+}
+
 app.UseCors(FrontendCors);
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
+if (socialEnabled)
+{
+    app.MapSocialHub();
+}
 
 app.Run();
 

@@ -21,7 +21,9 @@ public static class AuthChallenge
     public static async Task WriteAsync(JwtBearerChallengeContext context)
     {
         context.HandleResponse();
-        var hasToken = context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);
+        // A social hub request (/hubs, only mapped when Social:Enabled is true) may carry its token as ?access_token=.
+        var hasToken = context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+            || SupabaseAuthSetup.IsHubTokenRequest(context.Request);
         var expired = IsExpired(context.AuthenticateFailure);
 
         var (code, title, detail, retry, header) = (hasToken, expired) switch

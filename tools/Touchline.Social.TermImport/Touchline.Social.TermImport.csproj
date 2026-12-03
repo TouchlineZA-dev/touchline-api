@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Loads the team's term sheet (Terms and Links tabs) into social.language_terms and social.link_rules.
+    Run through scripts/import-language-terms.sh. Prints counts only, never terms.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Touchline.Social.Core\Touchline.Social.Core.csproj" />
+  </ItemGroup>
+</Project>

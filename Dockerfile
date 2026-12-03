@@ -6,8 +6,11 @@ WORKDIR /src
 # Directory.Build.props sets TargetFramework, Nullable and ImplicitUsings for every project: without it nothing builds.
 COPY Directory.Build.props ./
 COPY src/Touchline.Api/Touchline.Api.csproj src/Touchline.Api/
+# Touchline.Social.Core: the social module's pure rules, referenced by Touchline.Api (compiled in even while social is off).
+COPY src/Touchline.Social.Core/Touchline.Social.Core.csproj src/Touchline.Social.Core/
 RUN dotnet restore src/Touchline.Api/Touchline.Api.csproj
 
+COPY src/Touchline.Social.Core/ src/Touchline.Social.Core/
 COPY src/Touchline.Api/ src/Touchline.Api/
 RUN dotnet publish src/Touchline.Api/Touchline.Api.csproj -c Release -o /app/publish --no-restore
 
