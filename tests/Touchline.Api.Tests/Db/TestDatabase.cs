@@ -59,7 +59,9 @@ public static class TestDatabase
             }
             try
             {
-                _container = new PostgreSqlBuilder("postgres:17-alpine").Build();
+                // The API and social test classes run in parallel, each with its own pooled connections: the default
+                // 100 connections run out ("53300: too many clients"), so allow more on this throwaway server.
+                _container = new PostgreSqlBuilder("postgres:17-alpine").WithCommand("-c", "max_connections=400").Build();
                 await _container.StartAsync();
                 _server = _container.GetConnectionString();
             }

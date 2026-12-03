@@ -94,6 +94,14 @@ public sealed class DeploymentTests
             }
         }
 
+        // Every project the API references must be in the image too, or "docker build" fails at restore.
+        var csproj = File.ReadAllText(Path.Combine(root, "src", "Touchline.Api", "Touchline.Api.csproj"));
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(csproj, @"ProjectReference Include=""\.\.[/\\]([^/\\""]+)[/\\]"))
+        {
+            var folder = $"src/{m.Groups[1].Value}/";
+            Assert.True(sources.Contains(folder), $"Touchline.Api references {m.Groups[1].Value}, but the Dockerfile doesn't COPY {folder}");
+        }
+
         Assert.Contains(dockerfile, l => l.Contains("ENTRYPOINT", StringComparison.Ordinal) && l.Contains("Touchline.Api.dll", StringComparison.Ordinal));
         var railway = File.ReadAllText(Path.Combine(root, "railway.toml"));
         Assert.Contains("healthcheckPath = \"/api/v1/health/live\"", railway);

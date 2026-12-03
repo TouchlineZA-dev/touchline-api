@@ -1,5 +1,5 @@
 # Keep the build context small. Everything the Dockerfile COPYs must stay in:
-# Directory.Build.props (TargetFramework for every project) and src/Touchline.Api/.
+# Directory.Build.props (TargetFramework for every project), src/Touchline.Api/ and src/Touchline.Social.Core/.
 # CI runs "docker build" (job "docker"), so excluding a needed file fails the PR.
 **/.git
 **/.vs
