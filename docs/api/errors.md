@@ -160,7 +160,7 @@ reasons. The checks run in this order across all the request's fields: hate, the
 | `blocked_content` | 400 | Hate speech, slurs, threats or harassment; an adult link (.xxx, .porn, .sex, .adult, or a site the sheet blocks as adult) or a hate word or explicit word inside a link | Post not published | Touchline has zero tolerance for hate speech, slurs, threats or harassment. This wasn't posted, and your account is muted for 24 hours. Repeated breaks can lead to a permanent ban. | `true` | when the 24-hour mute ends |
 | `keep_it_clean` | 400 | Swearing | Keep it clean | Touchline is a clean space for every fan. Your post has language we don't allow, so please edit it and try again. | `false` | `null` |
 | `keep_it_clean_cooldown` | 400 | The 5th swearing refusal within an hour, and anything posted during the 15 minutes after it | Take a breather | You've tried to post blocked language a few times. You can post again in 15 minutes. | `false` | when the cooldown ends |
-| `muted` | 403 | Any write while muted: posts, edits, threads, Calls, votes, room names, chat messages, reactions, reports | You're muted | You broke Touchline's community rules, so you can't post or chat until {time}. You can still read and follow matches. ({time} is South African time, e.g. "14:05 on 4 December (SAST)") | `false` | when the mute ends |
+| `muted` | 403 | Any write while muted: posts, edits, threads, Calls, votes, room names, chat messages, reactions. **Not reports:** a muted fan can still report (team decision; the note still goes through the language policy and the reports rate limit applies) | You're muted | You broke Touchline's community rules, so you can't post or chat until {time}. You can still read and follow matches. ({time} is South African time, e.g. "14:05 on 4 December (SAST)") | `false` | when the mute ends |
 | `link_not_allowed` | 400 | A link to a site that isn't on the trusted list (unknown sites, link shorteners, IP addresses, blocked domains) | Link not allowed | Links are only allowed to trusted football and news sites. | `false` | `null` |
 
 **Front end.**
@@ -172,7 +172,8 @@ reasons. The checks run in this order across all the request's fields: hate, the
   can edit it and try again.
 - **Softened words:** these aren't refused. The saved post simply has the replacement word, so show the returned body,
   not what was typed.
-- **While muted:** reading, following matches and joining rooms still work; every write, reports included, gets `muted`.
+- **While muted:** reading, following matches, joining rooms and **reporting** still work; every other write gets `muted`.
+  Keep the Report action available to a muted fan.
 
 ### Not found
 

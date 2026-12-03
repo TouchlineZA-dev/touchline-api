@@ -153,8 +153,9 @@ public sealed class ModerationService(Db db, LedgerWriter ledger, IntegrityKeys 
         var cleanReason = reason?.Trim().ToLowerInvariant() ?? "";
         if (!ReportReasons.Contains(cleanReason))
             throw ApiProblem.BadRequest("invalid_request", $"reason must be one of: {string.Join(", ", ReportReasons.Order())}.");
-        // The note goes through the language policy too, and a muted fan can't report (any write while muted is 403 muted).
-        var checkedNote = (await text.CheckAsync(reporterId, ct, new TextField(note, "The note", rules.Value.ReportNoteMaxLength, Optional: true)))[0];
+        // A muted fan (or one in a swearing cooldown) can still report: someone who was muted may be the one being abused
+        // (team decision, 2026-12). The note still goes through the language policy, and the reports rate limit applies.
+        var checkedNote = (await text.CheckAsync(reporterId, gate: false, ct, new TextField(note, "The note", rules.Value.ReportNoteMaxLength, Optional: true)))[0];
         var cleanNote = checkedNote.Length == 0 ? null : checkedNote;
         if (await db.ScalarAsync<long?>($"SELECT id FROM {table} WHERE id = @targetId", new { targetId }, ct) is null)
             throw ApiProblem.NotFound("target_not_found", $"There's no {type} with that id.");

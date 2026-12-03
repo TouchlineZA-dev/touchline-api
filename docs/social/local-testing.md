@@ -225,7 +225,7 @@ curl -s -X POST $API/threads/$T/posts -H "Authorization: Bearer $BONGANI" -H 'Co
 for i in 1 2 3 4 5; do curl -s -X POST $API/threads/$T/posts -H "Authorization: Bearer $BONGANI" -H 'Content-Type: application/json' -d '{"body":"zzsweartest"}'; echo; done
 # link_not_allowed (400, no strike), unless the domain is an approved allow rule in the sheet
 curl -s -X POST $API/threads/$T/posts -H "Authorization: Bearer $CHIDI" -H 'Content-Type: application/json' -d '{"body":"see unknownsite.com"}'
-# blocked_content (400, strike: a signed 24-hour automatic mute), then muted (403) for any write
+# blocked_content (400, strike: a signed 24-hour automatic mute), then muted (403) for any write except reports
 curl -s -X POST $API/threads/$T/posts -H "Authorization: Bearer $CHIDI" -H 'Content-Type: application/json' -d '{"body":"zzslurtest"}'
 curl -s -X POST $API/threads/$T/posts -H "Authorization: Bearer $CHIDI" -H 'Content-Type: application/json' -d '{"body":"clean now"}'
 curl -s "$API/integrity/chains/mod/verify"   # the automatic mute is a signed action in the "mod" chain

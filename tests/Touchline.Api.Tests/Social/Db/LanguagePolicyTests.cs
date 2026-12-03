@@ -115,14 +115,13 @@ public sealed class LanguagePolicyTests(PostgresFixture db)
             WHERE e.user_id = $1 AND e.kind = 'hate' AND t.list = 'hate'
             """, user.Id));
 
-        // Muted: every write (reports included) is 403 muted with the same mutedUntil; reads still work.
+        // Muted: every write except reports is 403 muted with the same mutedUntil; reads still work.
         var expected = $"You broke Touchline's community rules, so you can't post or chat until {ModerationMessages.FanTime(until)}. You can still read and follow matches.";
         foreach (var write in new[]
                  {
                      Post(threadId, user, "a perfectly clean post"),
                      Api.PostJson("/api/v1/social/threads", new { title = "Clean", body = "Clean" }, user.Token),
                      Api.PutJson($"/api/v1/social/posts/{otherPost}/vote", new { up = true }, user.Token),
-                     Api.PostJson("/api/v1/social/reports", new { targetType = "post", targetId = otherPost, reason = "spam" }, user.Token),
                  })
         {
             var muted = (await write).Expect(HttpStatusCode.Forbidden);
@@ -130,6 +129,40 @@ public sealed class LanguagePolicyTests(PostgresFixture db)
             Assert.Equal(refused.Body.Str("mutedUntil"), muted.Body.Str("mutedUntil"));
         }
         (await Api.GetJson($"/api/v1/social/threads/{threadId}/posts", user.Token)).Expect(HttpStatusCode.OK);
+
+        // A muted fan can still report (team decision): the mute check doesn't apply to reports. The note still goes
+        // through the language policy, and the reports rate limit still applies (RateLimitTests).
+        var report = (await Api.PostJson("/api/v1/social/reports", new { targetType = "post", targetId = otherPost, reason = "spam" }, user.Token))
+            .Expect(HttpStatusCode.Created);
+        Assert.Equal("open", report.Body.Str("status"));
+        var swearNote = (await Api.PostJson("/api/v1/social/reports", new { targetType = "thread", targetId = threadId, reason = "other", note = PostgresFixture.SwearTerm }, user.Token))
+            .Expect(HttpStatusCode.BadRequest);
+        Assert.Equal("keep_it_clean", swearNote.Code);
+    }
+
+    [SkippableFact]
+    public async Task A_muted_fans_reports_are_accepted_but_still_rate_limited()
+    {
+        Skip.If(db.SkipReason is not null, db.SkipReason);
+        var api = db.CreateApi(settings: new Dictionary<string, string?> { ["Social:RateLimits:ReportsPerHour"] = "2" });   // disposed by the fixture
+        var author = await db.NewUserAsync();
+        var user = await db.NewUserAsync();
+        var threadId = (await api.PostJson("/api/v1/social/threads", new { title = "Report limit", body = "Opening post" }, author.Token))
+            .Expect(HttpStatusCode.Created).Body.GetProperty("thread").Long("id");
+        var posts = new List<long>();
+        for (var i = 0; i < 3; i++)
+        {
+            posts.Add((await api.PostJson($"/api/v1/social/threads/{threadId}/posts", new { body = $"post {i}" }, author.Token))
+                .Expect(HttpStatusCode.Created).Body.Long("id"));
+        }
+        (await api.PostJson($"/api/v1/social/threads/{threadId}/posts", new { body = PostgresFixture.BlockedTerm }, user.Token)).Expect(HttpStatusCode.BadRequest);
+        (await api.PostJson($"/api/v1/social/threads/{threadId}/posts", new { body = "clean" }, user.Token)).Expect(HttpStatusCode.Forbidden);   // muted
+
+        (await api.PostJson("/api/v1/social/reports", new { targetType = "post", targetId = posts[0], reason = "spam" }, user.Token)).Expect(HttpStatusCode.Created);
+        (await api.PostJson("/api/v1/social/reports", new { targetType = "post", targetId = posts[1], reason = "spam" }, user.Token)).Expect(HttpStatusCode.Created);
+        var limited = (await api.PostJson("/api/v1/social/reports", new { targetType = "post", targetId = posts[2], reason = "spam" }, user.Token))
+            .Expect(HttpStatusCode.TooManyRequests);
+        Assert.Equal("rate_limited", limited.Code);
     }
 
     [SkippableTheory]

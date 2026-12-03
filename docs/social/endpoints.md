@@ -81,7 +81,7 @@ placeholder like a hidden post (`isHidden`, no body, no author) for everyone but
 
 | Route | Auth | Returns | Errors |
 |---|---|---|---|
-| `POST /api/v1/social/reports` | fan | 201 from `{targetType: thread\|post\|room_message\|room, targetId, reason, note?}`. 20 per hour | `invalid_target`, `invalid_request`, `invalid_text`, `target_not_found`, `already_reported`, `rate_limited` |
+| `POST /api/v1/social/reports` | fan | 201 from `{targetType: thread\|post\|room_message\|room, targetId, reason, note?}`. 20 per hour. Allowed while muted (the note still goes through the language policy) | `invalid_target`, `invalid_request`, `invalid_text`, `target_not_found`, `already_reported`, `rate_limited` |
 | `POST /api/v1/social/mod/{targetType}/{id}/hide` | moderator | Hide with `{reason}`; a signed mod action. Hidden room messages are removed live | `not_moderator`, `invalid_target`, `target_not_found`, `no_change`, `invalid_text` |
 | `POST /api/v1/social/mod/{targetType}/{id}/unhide` | moderator | Unhide with `{reason}` | `not_moderator`, `invalid_target`, `target_not_found`, `no_change`, `invalid_text` |
 | `GET /api/v1/social/mod/actions` | moderator | The moderation log, newest first. `?page=&pageSize=` | `not_moderator` |

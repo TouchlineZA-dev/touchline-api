@@ -15,7 +15,7 @@ TouchlineZA-dev/social_interactive at v0.2.0 (commit a54dc29) into touchline-api
 | Language and links | Hate (refused, 24-hour mute), swearing (refused, cooldown after repeats), softened words, a link allow-list. Terms come from the team's sheet via the term import, never from code or config | [errors.md](../api/errors.md#language-links-and-mutes) |
 | Integrity | Every published row is hashed, signed (ECDSA P-256) and chained; triggers make content append-only; a background verifier and daily checkpoints | [integrity.md](integrity.md) |
 
-Muted fans can read, follow matches and join rooms; every write gets 403 `muted`.
+Muted fans can read, follow matches, join rooms **and report**; every other write gets 403 `muted`.
 
 ## Switching it on
 
