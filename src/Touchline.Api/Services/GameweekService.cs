@@ -17,14 +17,19 @@ public enum AssignmentSource
 }
 
 /// <summary>A gameweek with its public number, deadline and fixtures.</summary>
-public sealed record GameweekInfo(Gameweek Gameweek, int Number, DateTimeOffset? Deadline, IReadOnlyList<Fixture> Fixtures)
+public sealed record GameweekInfo(
+    Gameweek Gameweek,
+    int Number,
+    DateTimeOffset? Deadline,
+    IReadOnlyList<Fixture> Fixtures,
+    bool ChangesOpen = true)
 {
     public int Id => Gameweek.Id;
     public bool IsFirst => Number == 1;
     public bool IsLocked(DateTimeOffset now) => GameweekRules.IsLocked(Deadline, now);
 
     public GameweekRef ToRef(DateTimeOffset now) =>
-        new(Gameweek.Id, Number, Gameweek.Name, Gameweek.StartDate, Gameweek.EndDate, Deadline, IsLocked(now));
+        new(Gameweek.Id, Number, Gameweek.Name, Gameweek.StartDate, Gameweek.EndDate, Deadline, IsLocked(now), ChangesOpen);
 }
 
 /// <summary>All gameweeks of a season in order. Deadlines come from deadline_at, or 90 minutes before the first kickoff.</summary>
@@ -79,7 +84,7 @@ internal sealed class AssignmentRow
     public DateTimeOffset CreatedAt { get; set; }
 }
 
-public sealed class GameweekService(TouchlineDbContext db, IOptions<FantasyRules> rules, SchemaFeatures schema)
+public sealed class GameweekService(TouchlineDbContext db, IOptions<FantasyRules> rules, SchemaFeatures schema, TimeProvider time)
 {
     private readonly GameweekRules _rules = new(rules.Value);
 
@@ -109,11 +114,16 @@ public sealed class GameweekService(TouchlineDbContext db, IOptions<FantasyRules
         // Deadlines as the fantasy routes use them (stored, or 90 minutes before the first kickoff), so the
         // app can show "pick your team by …" before sign-in. Absent on a database older than migration 003.
         var deadlines = new Dictionary<int, DateTimeOffset?>();
+        var fixtureIds = new Dictionary<int, IReadOnlyList<int>>();
         foreach (var season in gameweeks.Select(g => g.SeasonId).OfType<int>().Distinct())
         {
             try
             {
-                foreach (var info in (await GetCalendarAsync(season, ct)).Gameweeks) deadlines[info.Gameweek.Id] = info.Deadline;
+                foreach (var info in (await GetCalendarAsync(season, ct)).Gameweeks)
+                {
+                    deadlines[info.Gameweek.Id] = info.Deadline;
+                    fixtureIds[info.Gameweek.Id] = info.Fixtures.Select(fixture => fixture.Id).ToArray();
+                }
             }
             catch (Exception ex) when (ex.GetBaseException() is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UndefinedColumn })
             {
@@ -124,7 +134,8 @@ public sealed class GameweekService(TouchlineDbContext db, IOptions<FantasyRules
             .Select(g => new GameweekSummary(
                 g.Id, g.Name, g.StartDate, g.EndDate, g.IsActive, g.SeasonId, ready.Contains(g.Id),
                 numbers.TryGetValue(g.Id, out var n) ? n : null,
-                deadlines.GetValueOrDefault(g.Id)))
+                deadlines.GetValueOrDefault(g.Id),
+                fixtureIds.GetValueOrDefault(g.Id)))
             .ToList();
     }
 
@@ -178,7 +189,24 @@ public sealed class GameweekService(TouchlineDbContext db, IOptions<FantasyRules
             return new GameweekInfo(g, number, deadline, inWeek);
         }).OrderBy(g => g.Number).ToList();
 
+        for (var i = 0; i < infos.Count; i++)
+        {
+            var previous = i == 0 ? null : infos[i - 1];
+            infos[i] = infos[i] with { ChangesOpen = previous is null || HasFinished(previous, time.GetUtcNow()) };
+        }
+
         return new SeasonCalendar(seasonId, infos, numbersPersisted, sources, unassigned);
+    }
+
+    private static bool HasFinished(GameweekInfo gameweek, DateTimeOffset now)
+    {
+        if (gameweek.Fixtures.Count == 0)
+        {
+            var sastDate = DateOnly.FromDateTime(now.ToOffset(GameweekRules.Sast).DateTime);
+            return sastDate > gameweek.Gameweek.EndDate;
+        }
+
+        return gameweek.Fixtures.All(fixture => MatchStateMatrix.For(fixture.StateId).Settled);
     }
 
     /// <summary>Whether the sync worker has marked a gameweek complete (the scoring gate).</summary>

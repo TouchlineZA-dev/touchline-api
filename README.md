@@ -203,4 +203,4 @@ The Sportmonks lineup and substitution codes were confirmed against the database
 
 Live points can only be as fresh as the football data. As of 2026-11-22 the sync writes fixtures, events and lineups in daily batches around 23:00 UTC, about a day after kickoff, so "live" points currently update once a day.
 
-Prices: a player with no `app.player_prices` row now shows his position's minimum price (Fantasy:Pricing) instead of the old 50.0, which couldn't work with a R100.0m budget.
+Prices: a player with no `app.player_prices` row now shows his position's minimum price (Fantasy:Pricing) instead of the old 50.0, which couldn't work with a R300.0m budget.

@@ -17,6 +17,7 @@ These SQL files create and change the `app` tables that touchline-api owns. They
 | `011_settlement.sql` | Gameweek state machine, fixture resolutions, score revisions and corrections (Sprint 5, not applied yet) |
 | `012_admin_audit_log.sql` | Insert-only audit log of every admin route call (Sprint 7, not applied yet) |
 | `015_wizard_drafts.sql` | Wizard drafts: save and resume unfinished input per manager (onboarding, squad, lineup, transfers, league). Cleared by UPDATE, never deleted (audit 25 Nov 2026, not applied yet) |
+| `016_advertising_platform.sql` | Soccer-product advertisers, ad placements, campaigns, creatives and anonymous event tracking (not applied yet) |
 
 touchline-sync keeps the same SQL as Flyway versions, so a Flyway run there is a no-op for anything already applied here:
 
@@ -36,6 +37,9 @@ touchline-sync keeps the same SQL as Flyway versions, so a Flyway run there is a
 | 012 | V048 |
 | 013, 014 | not used (V049 and V050 are the sync owner's) |
 | 015 | V051 |
+| 016 | V052 |
+
+`016_advertising_platform.sql` is currently present in touchline-api only. Mirror it unchanged to touchline-sync as V052 before applying that repository's Flyway migration or enabling ads in production.
 
 Change both copies together. From 007 on, file NNN is Flyway V(NNN+36). V039–V041, V049 (operations, renamed from V042) and V050 (API handoff fixes) are the sync owner's, so 013 and 014 are skipped here. The API's database tests apply the pinned Flyway set (`tests/db/flyway`) and then these files from 007 on, so a new file here is tested before it reaches touchline-sync.
 

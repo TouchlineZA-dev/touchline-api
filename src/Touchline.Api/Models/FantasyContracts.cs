@@ -36,6 +36,8 @@ public sealed record CreateTransferWindowRequest(int SeasonId, string Name, Date
 
 public sealed record PriceOverrideRequest(int SeasonId, int? ExpectedMinutes, decimal? Price, string Reason);
 
+public sealed record PriceFloorRequest(int SeasonId, int GameweekId, string Reason, decimal IncreaseAmount = 3.0m);
+
 /// <param name="SeasonId">Defaults to the current PSL season.</param>
 public sealed record AvailabilityOverrideRequest(bool Available, string Reason, int? SeasonId = null);
 
@@ -51,7 +53,15 @@ public sealed record TeamView(
 
 /// <param name="Deadline">The exact deadline instant (UTC).</param>
 /// <param name="DeadlineSast">The same instant in South African time (UTC+02:00), ISO 8601.</param>
-public sealed record GameweekRef(int Id, int Number, string Name, DateOnly StartDate, DateOnly EndDate, DateTimeOffset? Deadline, bool Locked)
+public sealed record GameweekRef(
+    int Id,
+    int Number,
+    string Name,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    DateTimeOffset? Deadline,
+    bool Locked,
+    bool ChangesOpen = true)
 {
     public string? DeadlineSast => Deadline?.ToOffset(TimeSpan.FromHours(2)).ToString("yyyy-MM-dd'T'HH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture);
 }
@@ -170,6 +180,11 @@ public sealed record PriceRowView(
     bool FallbackPrice,
     bool PriceOverridden,
     bool MinutesOverridden);
+
+public sealed record PriceFloorPlayer(int PlayerId, string Name, Position Position, decimal CurrentPrice, decimal NewPrice);
+
+public sealed record PriceFloorPreview(int SeasonId, decimal MinimumPrice, int PlayersChanged, decimal TotalIncrease,
+    IReadOnlyList<PriceFloorPlayer> Players);
 
 public sealed record SeasonDataReport(
     int PslSeasonsInDatabase,

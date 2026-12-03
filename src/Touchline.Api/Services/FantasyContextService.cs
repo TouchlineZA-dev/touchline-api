@@ -35,12 +35,13 @@ public sealed class FantasyContextService(TouchlineDbContext db, FootballService
 
     /// <summary>
     /// The gameweek a write goes to. The request names it (gameweekId; the number is accepted for older
-    /// clients). It must be the next gameweek, the first whose deadline hasn't passed. A request for a
+    /// clients). It must be the next gameweek, after the previous game's fixtures have settled and before
+    /// this game's deadline. A request for a
     /// gameweek that has locked is refused with 409 gameweek_locked and the current state, so a stale
     /// request never edits the following week. With <paramref name="requireTarget"/>, naming no
     /// gameweek is 400 target_gameweek_required.
     /// </summary>
-    public static GameweekInfo WritableGameweek(FantasyContext ctx, int? requestedNumber, int? requestedId, bool requireTarget, object? current = null)
+    public static GameweekInfo WritableGameweek(FantasyContext ctx, int? requestedNumber, int? requestedId, bool requireTarget, object? current = null, bool allowUnsettledPrevious = false)
     {
         if (requireTarget && requestedNumber is null && requestedId is null)
         {
@@ -51,6 +52,13 @@ public sealed class FantasyContextService(TouchlineDbContext db, FootballService
         var next = ctx.Calendar.Next(ctx.Now) ?? throw new ConflictException(
             "There's no upcoming gameweek to change. An admin needs to create the next gameweeks.", "No upcoming gameweek",
             code: ErrorCodes.GameweekLocked);
+
+        if (!next.ChangesOpen && !allowUnsettledPrevious)
+        {
+            throw new ConflictException(
+                $"Changes for Gameweek {next.Number} open after the previous gameweek's matches are finished. The deadline is {next.Deadline:yyyy-MM-dd HH:mm} UTC.",
+                "Transfer window not open", new { nextGameweek = next.ToRef(ctx.Now), serverTimeUtc = ctx.Now }, ErrorCodes.GameweekWindowClosed);
+        }
 
         if ((requestedId is null || requestedId == next.Id) && (requestedNumber is null || requestedNumber == next.Number)) return next;
 

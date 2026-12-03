@@ -58,6 +58,7 @@ public static class ErrorCodes
 {
     public const string TargetGameweekRequired = "target_gameweek_required";
     public const string GameweekLocked = "gameweek_locked";
+    public const string GameweekWindowClosed = "gameweek_window_closed";
     public const string StaleSquad = "stale_squad";
     public const string SquadAlreadyPicked = "squad_already_picked";
     public const string QuoteExpired = "quote_expired";

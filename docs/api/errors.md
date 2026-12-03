@@ -36,6 +36,7 @@
 | 404 | `not_found` | E.g. no team for this season yet | Offer to create one |
 | 409 | `stale_squad` | The team changed since the app loaded it (another device, or the version in the quote). `current` has the latest squad when available | Reload, show the latest team, let the fan redo the change |
 | 409 | `gameweek_locked` | The target gameweek's deadline has passed; nothing was saved. `current.nextGameweek` says where changes go now | Move the edit to the next gameweek if the fan wants |
+| 409 | `gameweek_window_closed` | The previous gameweek still has unfinished fixtures; changes for the next gameweek are not open yet | Keep the squad read-only and retry when those fixtures finish |
 | 409 | `squad_already_picked` | A first squad pick when a squad exists (or another device just saved one) | Load the saved squad |
 | 409 | `price_changed` | A price moved between preview and confirmation. `current` is a new quote | Show the new quote and confirm again |
 | 409 | `quote_expired` | The quote is older than 15 minutes. `current` is a new quote | Show the new quote and confirm again |

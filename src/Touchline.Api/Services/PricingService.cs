@@ -43,6 +43,62 @@ public sealed class PricingService(
     public Task<List<TransferWindow>> ListWindowsAsync(int? seasonId, CancellationToken ct) =>
         db.TransferWindows.Where(w => seasonId == null || w.SeasonId == seasonId).OrderBy(w => w.OpensOn).ToListAsync(ct);
 
+    public async Task<PriceFloorPreview> PreviewMinimumPriceAsync(int seasonId, CancellationToken ct)
+    {
+        var current = await football.GetCurrentPslSeasonAsync(ct)
+            ?? throw new NotFoundException("No current PSL season is flagged is_current in football.seasons.");
+        if (current.Id != seasonId) throw new RuleViolationException("The price-floor correction is limited to the current PSL season.");
+
+        const decimal increase = 3.0m;
+        var floor = _rules.Pricing.MinimumPlayerPrice;
+        var rows = await (from price in db.PlayerPrices
+                          join player in db.Players on price.PlayerId equals player.Id
+                          where price.SeasonId == seasonId && price.Price < floor
+                          orderby price.Price, player.DisplayName
+                          select new PriceFloorPlayer(price.PlayerId,
+                              player.DisplayName ?? player.CommonName ?? player.Lastname ?? "Unknown player",
+                              PositionExtensions.FromSportmonks(player.PositionId), price.Price,
+                              Math.Max(floor, price.Price + increase)))
+            .ToListAsync(ct);
+        return new PriceFloorPreview(seasonId, floor, rows.Count, rows.Sum(x => x.NewPrice - x.CurrentPrice), rows);
+    }
+
+    public async Task<PriceFloorPreview> ApplyMinimumPriceAsync(PriceFloorRequest request, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.Reason)) throw new RuleViolationException("Give a reason for the price-floor correction.");
+        if (request.IncreaseAmount != 3.0m) throw new RuleViolationException("The approved price adjustment is R3.0m per affected player.");
+        var preview = await PreviewMinimumPriceAsync(request.SeasonId, ct);
+        if (preview.Players.Count == 0) return preview;
+
+        var calendar = await gameweeks.GetCalendarAsync(request.SeasonId, ct);
+        var gameweek = calendar.ById(request.GameweekId)
+            ?? throw new RuleViolationException($"Gameweek {request.GameweekId} doesn't belong to season {request.SeasonId}.");
+        var now = time.GetUtcNow();
+        if (gameweek.Deadline is null || gameweek.Deadline <= now)
+            throw new ConflictException("The selected gameweek deadline has passed. Choose a future gameweek for the price correction.", "Gameweek locked");
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var changed = await db.PlayerPrices.AsTracking()
+            .Where(p => p.SeasonId == request.SeasonId && p.Price < preview.MinimumPrice)
+            .ToListAsync(ct);
+        foreach (var row in changed)
+        {
+            var newPrice = Math.Max(preview.MinimumPrice, row.Price + request.IncreaseAmount);
+            db.PlayerPriceChanges.Add(new PlayerPriceChange
+            {
+                PlayerId = row.PlayerId,
+                SeasonId = row.SeasonId,
+                GameweekId = gameweek.Id,
+                OldPrice = row.Price,
+                NewPrice = newPrice,
+            });
+            row.Price = newPrice;
+        }
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return await PreviewMinimumPriceAsync(request.SeasonId, ct);
+    }
+
     /// <summary>Insert only: the newest override per player and season wins. Every override needs a reason.</summary>
     public async Task<PlayerPriceOverride> AddOverrideAsync(int playerId, PriceOverrideRequest request, int adminUserId, CancellationToken ct)
     {
@@ -50,7 +106,7 @@ public sealed class PricingService(
         if (string.IsNullOrWhiteSpace(request.Reason)) errors.Add("Every override needs a reason.");
         if (request.ExpectedMinutes is null && request.Price is null) errors.Add("Set expectedMinutes, price, or both.");
         if (request.ExpectedMinutes is < 0) errors.Add("Expected minutes can't be negative.");
-        if (request.Price is { } p && (p <= 0 || p > 99.9m || p * 10 != Math.Truncate(p * 10))) errors.Add("Price must be between 0.1 and 99.9, with one decimal.");
+        if (request.Price is { } p && (p < _rules.Pricing.MinimumPlayerPrice || p > 99.9m || p * 10 != Math.Truncate(p * 10))) errors.Add($"Price must be at least R{_rules.Pricing.MinimumPlayerPrice:F1}m and at most R99.9m, with one decimal.");
         if (!await db.Players.AnyAsync(x => x.Id == playerId, ct)) errors.Add($"Player {playerId} doesn't exist.");
         if (!await db.Seasons.AnyAsync(s => s.Id == request.SeasonId, ct)) errors.Add($"Season {request.SeasonId} doesn't exist.");
         if (errors.Count > 0) throw new RuleViolationException(errors);

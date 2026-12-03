@@ -183,13 +183,14 @@ public sealed class PlayerValuation(PricingRules pricing)
             var fallback = !hasQ;
             var formulaPrice = fallback ? pricing.RangeFor(d.Input.Position).Min : Price(q, d.Input.Position);
             var overridePrice = d.Input.Override?.Price;
+            var price = Math.Max(pricing.MinimumPlayerPrice, overridePrice ?? formulaPrice);
 
             return new ValuationResult(
                 d.Input.PlayerId,
                 d.Input.Position,
                 d.E,
                 hasQ ? q : null,
-                overridePrice ?? formulaPrice,
+                price,
                 d.M,
                 d.Seasons,
                 d.Weights,

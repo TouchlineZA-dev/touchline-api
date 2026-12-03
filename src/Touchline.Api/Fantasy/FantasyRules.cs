@@ -142,6 +142,9 @@ public sealed class PricingRules
     /// <summary>Prices are rounded to this step, halves up.</summary>
     public decimal PriceStep { get; set; } = 0.5m;
 
+    /// <summary>No player may be priced below R4.0m, including overrides and historical corrections.</summary>
+    public decimal MinimumPlayerPrice { get; set; } = 4.0m;
+
     /// <summary>
     /// Multiplies every position's price range below, so prices scale with the budget.
     /// Scale = Budget ÷ 100, so Budget 100.0 → 1.0. Fantasy:Budget, this scale and the

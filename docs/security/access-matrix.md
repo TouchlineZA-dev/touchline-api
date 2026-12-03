@@ -39,6 +39,8 @@
 | `GET/POST/PATCH /api/v1/fantasy/team` (+ squad, lineup, snapshot, points, explain, history, chips, transfers, preview, confirm, ledger, autopick) | 401 | own team only | own | own | – |
 | `GET /api/v1/fantasy/leagues`, `POST` (create), `POST join`, `POST {id}/leave` | 401 | own memberships | ✓ | own | – |
 | `GET /api/v1/fantasy/leagues/{id}/standings`, `/{id}/history` | 401 | mem (Overall: everyone signed in; suspended managers hidden) | mem | mem | – |
+| `GET /api/v1/ads/{placement}`, `POST /impressions`, `POST /clicks` | ✓ (anonymous, rate-limited; events store no user/IP/UA) | ✓ | ✓ | ✓ | – |
+| `/api/v1/admin/ads/*` (advertisers, placements, campaigns, creatives, review, reports) | 401 | 403 | 403 | ✓, each call audited | – |
 | `POST /api/v1/fantasy/leagues/{id}/owner`, `/{id}/archive` | 401 | 403 | own+ | 403 unless owner | – |
 | Join codes | – | owner only, in the owner's league list | ✓ | – | – |
 | Another manager's squad, picks, email or join code | ✗ (no route) | ✗ (no route) | ✗ | ✗ through the API | – |

@@ -49,6 +49,11 @@ public class TouchlineDbContext(DbContextOptions<TouchlineDbContext> options) : 
     public DbSet<TransferWindow> TransferWindows => Set<TransferWindow>();
     public DbSet<PlayerPriceOverride> PriceOverrides => Set<PlayerPriceOverride>();
     public DbSet<PlayerAvailabilityOverride> AvailabilityOverrides => Set<PlayerAvailabilityOverride>();
+    public DbSet<Advertiser> Advertisers => Set<Advertiser>();
+    public DbSet<AdPlacement> AdPlacements => Set<AdPlacement>();
+    public DbSet<AdCampaign> AdCampaigns => Set<AdCampaign>();
+    public DbSet<AdCreative> AdCreatives => Set<AdCreative>();
+    public DbSet<AdEvent> AdEvents => Set<AdEvent>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -84,6 +89,11 @@ public class TouchlineDbContext(DbContextOptions<TouchlineDbContext> options) : 
         b.Entity<TransferWindow>().ToTable("transfer_windows", "app");
         b.Entity<PlayerPriceOverride>().ToTable("player_price_overrides", "app");
         b.Entity<PlayerAvailabilityOverride>().ToTable("player_availability_overrides", "app");
+        b.Entity<Advertiser>().ToTable("advertisers", "app");
+        b.Entity<AdPlacement>().ToTable("ad_placements", "app");
+        b.Entity<AdCampaign>().ToTable("ad_campaigns", "app");
+        b.Entity<AdCreative>().ToTable("ad_creatives", "app");
+        b.Entity<AdEvent>().ToTable("ad_events", "app");
 
         // NUMERIC(5,1) money columns
         b.Entity<FantasyTeam>().Property(x => x.BudgetRemaining).HasPrecision(5, 1);
@@ -94,6 +104,11 @@ public class TouchlineDbContext(DbContextOptions<TouchlineDbContext> options) : 
         b.Entity<FantasyTransfer>().Property(x => x.PriceOut).HasPrecision(5, 1);
         b.Entity<FantasyTransfer>().Property(x => x.PriceIn).HasPrecision(5, 1);
         b.Entity<PlayerPriceOverride>().Property(x => x.Price).HasPrecision(5, 1);
+        b.Entity<AdCampaign>().Property(x => x.FixedAmount).HasPrecision(12, 2);
+        b.Entity<AdCampaign>().Property(x => x.CpmRate).HasPrecision(12, 4);
+        b.Entity<AdCampaign>().Property(x => x.CpcRate).HasPrecision(12, 4);
+        b.Entity<AdCampaign>().Property(x => x.BudgetAmount).HasPrecision(12, 2);
+
 
         // joined_at defaults to now() in the database, like created_at.
         b.Entity<LeagueMember>().Property(x => x.JoinedAt).HasDefaultValueSql("now()").ValueGeneratedOnAdd();
