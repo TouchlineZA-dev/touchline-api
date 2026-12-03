@@ -1,0 +1,62 @@
+# Ready-to-use workflow for the PUBLIC repo TouchlineZA-dev/social-ledger (not active in this repo).
+# Copy it to .github/workflows/publish.yml there. It needs no secrets: the checkpoint endpoint is public, and the
+# job only writes to its own repo with the built-in GITHUB_TOKEN. Set the repo variable SOCIAL_API_URL (Settings >
+# Secrets and variables > Actions > Variables) to the production base URL, e.g. https://social.example.com.
+#
+# Every day it saves GET /api/v1/social/integrity/checkpoints/latest as checkpoints/YYYY-MM-DD.json (SAST date),
+# plus the public keys. A day's file is never overwritten: once published, a checkpoint can't be quietly replaced.
+name: Publish checkpoint
+
+on:
+  schedule:
+    - cron: "30 1 * * *"   # 03:30 SAST, half an hour after the API's 03:00 checkpoint (Social:Checkpoint:Hour)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the latest checkpoint and the public keys
+        env:
+          API: ${{ vars.SOCIAL_API_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$API" || { echo "Set the SOCIAL_API_URL repository variable"; exit 1; }
+          curl -fsS "$API/api/v1/social/integrity/checkpoints/latest" -o /tmp/checkpoint.json
+          curl -fsS "$API/api/v1/social/integrity/keys" -o /tmp/keys.json
+          # The API recomputes the root and checks the signature; refuse to publish one that doesn't check out.
+          jq -e '.rootMatches == true and .signatureValid == true' /tmp/checkpoint.json > /dev/null
+
+      - name: Save it under today's date (never overwrite)
+        run: |
+          set -euo pipefail
+          day="$(TZ=Africa/Johannesburg date +%F)"
+          mkdir -p checkpoints keys
+          file="checkpoints/$day.json"
+          jq -S . /tmp/checkpoint.json > /tmp/new.json
+          if [ -f "$file" ]; then
+            if ! cmp -s "$file" /tmp/new.json; then
+              # Same day, different checkpoint (e.g. a manual one): keep the first, add the new one beside it.
+              file="checkpoints/$day-$(jq -r .id /tmp/new.json).json"
+              [ -f "$file" ] && { echo "Refusing to overwrite $file"; exit 1; }
+            else
+              echo "Already published"; exit 0
+            fi
+          fi
+          mv /tmp/new.json "$file"
+          jq -S . /tmp/keys.json > keys/keys.json
+
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name "social-ledger bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add checkpoints keys
+          git diff --cached --quiet && exit 0
+          git commit -m "Checkpoint $(TZ=Africa/Johannesburg date +%F)"
+          git push

@@ -42,6 +42,31 @@
 - **Optional:** `PORT`, `Supabase__JwtSecret` (legacy projects only), `OpenApi__Expose`.
 - **Never in Production:** `StagingKit__Enabled=true` (refused).
 
+## Social module (off by default)
+
+The social module ([docs/social/README.md](../social/README.md)) is **off** unless `Social__Enabled=true`. Off, the API
+behaves exactly as without it, and none of the settings below are read.
+
+> **Run one instance while social is on.** Live rooms use SignalR groups, which live in one process's memory. With two or
+> more instances (Railway replicas, a blue/green overlap that serves traffic), fans on different instances don't see each
+> other's room messages live (they're still saved and appear in history). Keep the service at **one replica** while
+> `Social__Enabled=true`, until a SignalR backplane (e.g. Redis) is added. Turning social off removes the constraint.
+
+| Variable | Rule (checked at startup when social is on; outside Development and Testing) |
+|---|---|
+| `Social__Enabled` | `true` to switch the module on. Default `false` |
+| `ConnectionStrings__Social` | Its own connection: `SSL Mode=Require`, Username `social_api_user` (never `app_api_user`, `postgres` or the worker). Never the same as `ConnectionStrings__Touchline` |
+| `Social__Integrity__SigningKeys__0__Id` / `__PrivateKeyPem` | ECDSA P-256 signing key (secret). Generate with `dotnet run --project tools/Touchline.Social.KeyGen` |
+| `Social__Integrity__EncryptionKeys__0__Id` / `__Key` | AES-256-GCM field-encryption key (secret) |
+| `Social__Integrity__LookupKey` | HMAC-SHA256 lookup key (secret). Never rotate it |
+| `Social__BehindProxy` | `true` on Railway, so per-IP social limits use the client address |
+
+- **Secrets:** the social DB password and all three integrity keys live in the host's secret store, never in files.
+- **Database first:** migrations 017–020 must be applied (by Phatu, [docs/migrations/README.md](../migrations/README.md))
+  before switching social on; until then social routes answer 503 `schema_not_ready` or fail their database calls.
+- **Health:** `GET /api/v1/social/health` reports the social database, the live feed and the integrity verifier. The
+  Railway health check stays `/api/v1/health/live`.
+
 ## Railway
 
 The repo deploys with the `Dockerfile` (`railway.toml`: `builder = "DOCKERFILE"`).

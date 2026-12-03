@@ -26,6 +26,7 @@ One ASP.NET Core project, `src/Touchline.Api`, organised by folder:
 | `Users/` | Supabase token validation, `CurrentUser` (who is calling) and `UserService` (the `app.users` row) |
 | `Business/` | Rules that don't touch the database: Sportmonks codes, position decoding, match-status decoding |
 | `Fantasy/` | Fantasy game rules and the price formula, as pure C# (squads, transfers, chips, scoring, leagues, valuation). All rule numbers are in `FantasyRules.cs`; see its README. |
+| `Social/` | The social module (threads, Calls, live rooms, moderation), **off unless `Social__Enabled=true`**. Its own connection (`ConnectionStrings__Social`); pure rules in `src/Touchline.Social.Core`. See [`docs/social/README.md`](docs/social/README.md) |
 | `Program.cs` | Startup: registers the database, services, auth and CORS |
 
 Services are registered as concrete classes. Add an interface only when a second implementation actually exists.
@@ -33,6 +34,13 @@ Services are registered as concrete classes. Add an interface only when a second
 `tests/Touchline.Api.Tests` holds the unit tests. Keep `Business/` and `Fantasy/` free of database code so they can be tested without one.
 
 The auth tests in `tests/Touchline.Api.Tests/Auth` run the real pipeline with test-signed Supabase-style tokens. The `/api/v1/me` tests also use a throwaway PostgreSQL container (Testcontainers), built from the Flyway `app.users` DDL plus `docs/migrations/002_users_auth_link.sql`. They need Docker. Without it they are skipped locally, and CI sets `TOUCHLINE_REQUIRE_DB_TESTS=true` so they fail instead.
+
+## Social module (off by default)
+
+Threads, match Calls, live match rooms (SignalR, `/hubs/live`), moderation and the language policy, moved from
+TouchlineZA-dev/social_interactive v0.2.0. With `Social__Enabled` unset or `false` (the default) none of it runs: no
+social routes, no hub, no workers, no social database connection. Switching it on, its settings, migrations 017–020
+(pending) and the term import: [`docs/social/README.md`](docs/social/README.md).
 
 ## Run locally
 
