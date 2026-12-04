@@ -44,6 +44,16 @@ public sealed class SocialSwitchOffTests
         { "POST", "/api/v1/social/reports" },
         { "GET", "/api/v1/social/me" },
         { "GET", "/api/v1/social/integrity/keys" },
+        { "DELETE", "/api/v1/social/posts/1" },
+        { "DELETE", "/api/v1/social/rooms/1/messages/1" },
+        { "PATCH", "/api/v1/social/rooms/1" },
+        { "POST", "/api/v1/social/rooms/1/close" },
+        { "PUT", "/api/v1/social/blocks/1" },
+        { "GET", "/api/v1/social/blocks" },
+        { "GET", "/api/v1/social/me/replies" },
+        { "PUT", "/api/v1/social/fixtures/1/pick" },
+        { "GET", "/api/v1/social/fixtures/1/insight" },
+        { "GET", "/api/v1/social/insight/track-record" },
     };
 
     [Theory]
@@ -53,7 +63,7 @@ public sealed class SocialSwitchOffTests
         using var api = Default();
         var tokens = new TestTokens();
         using var client = api.ClientWithToken(tokens.Create(Guid.NewGuid(), null));
-        var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path) { Content = method == "POST" ? JsonContent("{}") : null });
+        var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path) { Content = method is "POST" or "PUT" or "PATCH" ? JsonContent("{}") : null });
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
@@ -62,7 +72,7 @@ public sealed class SocialSwitchOffTests
     public async Task Social_routes_are_404_when_explicitly_off(string method, string path)
     {
         using var api = ExplicitlyOff();
-        var response = await api.CreateClient().SendAsync(new HttpRequestMessage(new HttpMethod(method), path) { Content = method == "POST" ? JsonContent("{}") : null });
+        var response = await api.CreateClient().SendAsync(new HttpRequestMessage(new HttpMethod(method), path) { Content = method is "POST" or "PUT" or "PATCH" ? JsonContent("{}") : null });
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 

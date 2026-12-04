@@ -17,4 +17,10 @@ public abstract class LiveBroadcaster
 
     /// <summary>A moderator hid a room: tell everyone in it ("room_hidden") and take every connection out of its group.</summary>
     public abstract Task RoomHiddenAsync(RoomHiddenEvent hidden, CancellationToken ct);
+
+    /// <summary>The author removed a message ("message_removed", 022). Never carries the text.</summary>
+    public abstract Task MessageRemovedAsync(MessageRemovedEvent removed, CancellationToken ct);
+
+    /// <summary>The owner renamed or closed a private room ("room_updated", 022).</summary>
+    public abstract Task RoomUpdatedAsync(RoomUpdatedEvent updated, CancellationToken ct);
 }

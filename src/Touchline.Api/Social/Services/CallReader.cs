@@ -20,6 +20,7 @@ public sealed class CallReader(Db db, SchemaInfo schema)
     public async Task<string> SelectAsync(CancellationToken ct)
     {
         var h = await schema.HardeningAsync(ct);
+        var fanZone = await schema.FanZoneAsync(ct);
         var resolved = h
             ? $"(c.status <> 'open' AND cr.id IS NOT NULL AND NOT {IntegritySql.Failed(true, RecordTypes.CallResolution, "cr.id")})"
             : "(c.status <> 'open')";
@@ -36,7 +37,7 @@ public sealed class CallReader(Db db, SchemaInfo schema)
                    {(h ? $"CASE WHEN {resolved} THEN cr.late_votes END" : "NULL::integer")} AS late_votes,
                    {(h ? $"CASE WHEN {resolved} THEN cr.invalid_votes END" : "NULL::integer")} AS invalid_votes,
                    (SELECT mv.side FROM social.call_votes mv WHERE mv.call_id = c.id AND mv.user_id = @me::integer) AS my_vote,
-                   c.content_hash, c.key_id, c.ledger_seq,
+                   c.content_hash, c.key_id, c.ledger_seq, {FanZoneSql.BlockedByMe(fanZone, "c.author_id")} AS blocked_author,
                    {IntegritySql.Verified(h, RecordTypes.Call, "c.id", "c.ledger_seq", "'thread:' || p.thread_id")} AS verified,
                    COALESCE(hm.name, 'Home') AS home_name, COALESCE(aw.name, 'Away') AS away_name
             FROM social.calls c
@@ -80,6 +81,7 @@ public sealed class CallReader(Db db, SchemaInfo schema)
             LateVotes = r.Opt<int>("late_votes"),
             InvalidVotes = r.Opt<int>("invalid_votes"),
             Verified = r.Opt<bool>("verified"),
+            BlockedAuthor = r.Get<bool>("blocked_author"),
         };
     };
 

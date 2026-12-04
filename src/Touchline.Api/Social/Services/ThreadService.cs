@@ -53,13 +53,20 @@ public sealed class ThreadService(Db db, LedgerWriter ledger, TextPolicy text, P
     /// Threads with the newest activity first. Hidden threads are left out of lists (GET /threads/{id} still returns
     /// their placeholder). teamId matches the team's own thread and the match threads of its fixtures.
     /// </summary>
-    public async Task<Paged<ThreadView>> ListAsync(string? kind, int? teamId, int? playerId, int? page, int? pageSize, Viewer viewer, CancellationToken ct)
+    public async Task<Paged<ThreadView>> ListAsync(string? kind, int? teamId, int? playerId, int? page, int? pageSize, Viewer viewer, CancellationToken ct,
+        string? q = null)
     {
         if (kind is not null && !Kinds.Contains(kind)) throw ApiProblem.BadRequest("invalid_request", "kind must be match, team, player or open.");
+        // Search (022): thread titles, case-insensitive, at least 2 characters. % and _ are matched literally.
+        var search = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
+        if (search is not null && search.Length < 2) throw ApiProblem.BadRequest("invalid_request", "Search needs at least 2 characters.");
+        if (search is { Length: > 100 }) search = search[..100];
+        var pattern = search is null ? null : "%" + search.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
         var (p, size, offset, fetch) = Paging.Of(page, pageSize);
         var rows = await db.QueryAsync($"""
             {await SelectAsync(ct)}
             WHERE NOT t.is_hidden
+              AND (@pattern::text IS NULL OR t.title ILIKE @pattern::text ESCAPE '\')
               AND (@kind::text IS NULL OR t.kind = @kind::text)
               AND (@playerId::integer IS NULL OR t.player_id = @playerId::integer)
               AND (@teamId::integer IS NULL OR t.team_id = @teamId::integer
@@ -67,7 +74,7 @@ public sealed class ThreadService(Db db, LedgerWriter ledger, TextPolicy text, P
                         WHERE f.id = t.fixture_id AND @teamId::integer IN (f.home_team_id, f.away_team_id))))
             ORDER BY COALESCE(t.last_post_at, t.created_at) DESC, t.id DESC
             LIMIT @fetch OFFSET @offset
-            """, new { kind, teamId, playerId, fetch, offset }, Mapper(viewer), ct);
+            """, new { kind, teamId, playerId, fetch, offset, pattern }, Mapper(viewer), ct);
         return Paging.Make(rows, p, size);
     }
 

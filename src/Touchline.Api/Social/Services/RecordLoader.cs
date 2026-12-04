@@ -53,6 +53,20 @@ public sealed class RecordLoader(Db db)
             """, new { id }, r => new LoadedRecord(Records.CallResolution(r.Get<long>("id"), r.Get<long>("call_id"), r.Get<string>("status"),
                 r.Get<string>("outcome_detail"), r.Get<int>("agree_count"), r.Get<int>("disagree_count"), r.Get<int>("late_votes"), r.Get<int>("invalid_votes"),
                 r.Get<decimal>("points"), r.Get<DateTimeOffset>("created_at")), r.Get<byte[]>("content_hash"), r.Get<long>("ledger_seq"), r.Get<DateTimeOffset>("created_at")), ct),
+        RecordTypes.AuthorRemove => await db.SingleAsync(
+            "SELECT id, target_type, target_id, author_id, created_at, content_hash, ledger_seq FROM social.author_removals WHERE id = @id",
+            new { id }, r => new LoadedRecord(Records.AuthorRemove(r.Get<long>("id"), r.Get<string>("target_type"), r.Get<long>("target_id"), r.Get<int>("author_id"),
+                r.Get<DateTimeOffset>("created_at")), r.Get<byte[]>("content_hash"), r.Get<long>("ledger_seq"), r.Get<DateTimeOffset>("created_at")), ct),
+        RecordTypes.MatchPick => await db.SingleAsync(
+            "SELECT id, fixture_id, user_id, pick, created_at, content_hash, ledger_seq FROM social.match_picks WHERE id = @id",
+            new { id }, r => new LoadedRecord(Records.MatchPick(r.Get<long>("id"), r.Get<int>("fixture_id"), r.Get<int>("user_id"), r.Get<string>("pick"),
+                r.Get<DateTimeOffset>("created_at")), r.Get<byte[]>("content_hash"), r.Get<long>("ledger_seq"), r.Get<DateTimeOffset>("created_at")), ct),
+        RecordTypes.PickSnapshot => await db.SingleAsync("""
+            SELECT id, fixture_id, home, draw, away, total, counted_total, sources::text AS sources, taken_at, content_hash, ledger_seq
+            FROM social.pick_snapshots WHERE id = @id
+            """, new { id }, r => new LoadedRecord(Records.PickSnapshot(r.Get<long>("id"), r.Get<int>("fixture_id"), r.Get<int>("home"), r.Get<int>("draw"),
+                r.Get<int>("away"), r.Get<int>("total"), r.Get<int>("counted_total"), CallReader.ParseParams(r.Get<string>("sources")), r.Get<DateTimeOffset>("taken_at")),
+                r.Get<byte[]>("content_hash"), r.Get<long>("ledger_seq"), r.Get<DateTimeOffset>("taken_at")), ct),
         _ => throw ApiProblem.BadRequest("invalid_record_type", $"type must be one of: {string.Join(", ", RecordTypes.All.Order())}."),
     };
 }

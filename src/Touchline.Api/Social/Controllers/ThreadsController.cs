@@ -15,11 +15,11 @@ public sealed record CreatedThreadResponse(ThreadView Thread, PostView FirstPost
 [Route("api/v1/social")]
 public sealed class ThreadsController(ThreadService threads, PostService posts, SocialUserService users) : ControllerBase
 {
-    /// <summary>Threads with the newest activity first. kind: match, team, player or open.</summary>
+    /// <summary>Threads with the newest activity first. kind: match, team, player or open. q: search titles (2+ characters).</summary>
     [HttpGet("threads")]
     public async Task<Paged<ThreadView>> List([FromQuery] string? kind, [FromQuery] int? teamId, [FromQuery] int? playerId,
-        [FromQuery] int? page, [FromQuery] int? pageSize, CancellationToken ct) =>
-        await threads.ListAsync(kind, teamId, playerId, page, pageSize, await users.ViewerAsync(ct), ct);
+        [FromQuery] int? page, [FromQuery] int? pageSize, CancellationToken ct, [FromQuery] string? q = null) =>
+        await threads.ListAsync(kind, teamId, playerId, page, pageSize, await users.ViewerAsync(ct), ct, q);
 
     /// <summary>The match thread ("Home v Away"), opened by the first signed-in visit. 404 fixture_not_found, or thread_not_found before that.</summary>
     [HttpGet("fixtures/{fixtureId:int}/thread")]

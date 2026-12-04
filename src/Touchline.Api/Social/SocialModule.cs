@@ -97,6 +97,18 @@ public static class SocialModule
         services.AddScoped<IntegrityVerificationService>();
         services.AddHostedService<IntegrityVerifier>();
         services.AddScoped<CallResolutionService>();
+
+        // Fan Zone (022): blocks, Match Insight and its prediction sources. A new source is one more IPredictionSource here.
+        services.AddScoped<BlockService>();
+        services.AddScoped<Services.Insight.FootballFacts>();
+        services.AddScoped<Services.Insight.PickCounter>();
+        services.AddScoped<Services.Insight.CallerTally>();
+        services.AddScoped<Services.Insight.IPredictionSource, Services.Insight.FanPicksSource>();
+        services.AddScoped<Services.Insight.IPredictionSource, Services.Insight.TopPredictorsSource>();
+        services.AddScoped<Services.Insight.IPredictionSource, Services.Insight.StatsSource>();
+        services.AddScoped<Services.Insight.InsightService>();
+        services.Configure<InsightOptions>(config.GetSection(InsightOptions.SectionName));
+        services.AddHostedService<PickSnapshotWorker>();
         services.AddScoped<LeaderboardService>();
         services.AddHostedService<CallResolutionWorker>();
 

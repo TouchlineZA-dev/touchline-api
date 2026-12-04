@@ -31,6 +31,17 @@ public sealed class SchemaInfo(Db db, TimeProvider time)
         await HasTableAsync("social", "call_resolutions", ct) && await HasTableAsync("social", "chain_verification", ct)
         && await HasTableAsync("social", "integrity_failures", ct) && await HasColumnAsync("social", "calls", "verification_failed_at", ct);
 
+    /// <summary>
+    /// Migration 022 (Fan Zone) is live: author removals, private-room management, blocks, reply markers and Match
+    /// Insight. Until it is, those routes answer 503 schema_not_ready and reads behave as before (nothing is removed or
+    /// blocked).
+    /// </summary>
+    public async Task<bool> FanZoneAsync(CancellationToken ct = default) =>
+        await HasTableAsync("social", "author_removals", ct) && await HasTableAsync("social", "room_events", ct)
+        && await HasTableAsync("social", "room_members_current", ct) && await HasTableAsync("social", "blocks_current", ct)
+        && await HasTableAsync("social", "reply_seen", ct) && await HasTableAsync("social", "match_picks", ct)
+        && await HasTableAsync("social", "pick_snapshots", ct) && await HasColumnAsync("social", "rooms", "closed_at", ct);
+
     /// <summary>Forget the cache (tests, or after a known migration).</summary>
     public void Reset() => _snapshot = null;
 

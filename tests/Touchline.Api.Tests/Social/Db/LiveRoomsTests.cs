@@ -27,6 +27,10 @@ public sealed class RecordingBroadcaster : LiveBroadcaster
     public override Task MessageHiddenAsync(MessageHiddenEvent hidden, CancellationToken ct) { Events.Enqueue(hidden); return Task.CompletedTask; }
 
     public override Task RoomHiddenAsync(RoomHiddenEvent hidden, CancellationToken ct) { Events.Enqueue(hidden); return Task.CompletedTask; }
+
+    public override Task MessageRemovedAsync(MessageRemovedEvent removed, CancellationToken ct) { Events.Enqueue(removed); return Task.CompletedTask; }
+
+    public override Task RoomUpdatedAsync(RoomUpdatedEvent updated, CancellationToken ct) { Events.Enqueue(updated); return Task.CompletedTask; }
 }
 
 [Collection(DbCollection.Name)]

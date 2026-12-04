@@ -51,6 +51,18 @@ public sealed record PostView(long Id, long ThreadId, long? ParentId, string Kin
     /// <summary>The Call this post carries (kind "call"); null for takes.</summary>
     public CallView? Call { get; init; }
 
+    /// <summary>
+    /// The author removed it (a signed author_remove record). Body is null for everyone, moderators included; the row,
+    /// its hash and its ledger entry stay, so it can still be verified. Apps show "Removed by the author".
+    /// </summary>
+    public bool Removed { get; init; }
+
+    /// <summary>
+    /// The caller has blocked this author. The content is still returned, so the app can collapse it ("Hidden: you blocked
+    /// this fan") with a show option. Only the blocker ever sees this flag.
+    /// </summary>
+    public bool BlockedAuthor { get; init; }
+
     /// <summary>The background verifier checked this record: true, false (failed and hidden), or null (not checked yet).</summary>
     public bool? Verified { get; init; }
 }
@@ -73,4 +85,7 @@ public sealed record CallView(long Id, long PostId, long ThreadId, int FixtureId
 
     /// <summary>The background verifier checked this Call's record: true, false, or null (not checked yet).</summary>
     public bool? Verified { get; init; }
+
+    /// <summary>The caller has blocked this Call's author (the app collapses it with a show option).</summary>
+    public bool BlockedAuthor { get; init; }
 }
