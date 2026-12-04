@@ -13,6 +13,8 @@ TouchlineZA-dev/social_interactive at v0.2.0 (commit a54dc29) into touchline-api
 | Live rooms | One public room per match plus private invite-code rooms; chat, reactions and a live feed from `football.match_events`, over SignalR at `/hubs/live` | [live-rooms.md](live-rooms.md) |
 | Moderation | Reports (stored encrypted), a moderator queue, hide/unhide, all as signed moderator actions | [endpoints.md](endpoints.md) |
 | Language and links | Hate (refused, 24-hour mute), swearing (refused, cooldown after repeats), softened words, a link allow-list. Terms come from the team's sheet via the term import, never from code or config | [errors.md](../api/errors.md#language-links-and-mutes) |
+| Fan Zone basics (022) | Remove your own takes and room messages (a signed soft-remove: "Removed by the author"), rename/reset/close/leave private rooms, block fans, my posts/replies (with an unseen count)/Calls/rooms, thread search | [endpoints.md](endpoints.md#blocking-and-my-activity-022) |
+| Match Insight (022) | Fans' win picks (changeable until kickoff), top predictors weighted by tier, head to head, form, buzz and a simple stats estimate, frozen into a signed snapshot at kickoff, with a public track record. Fan opinion, never odds | [match-insight.md](match-insight.md) |
 | Integrity | Every published row is hashed, signed (ECDSA P-256) and chained; triggers make content append-only; a background verifier and daily checkpoints | [integrity.md](integrity.md) |
 
 Muted fans can read, follow matches, join rooms **and report**; every other write gets 403 `muted`.
@@ -24,7 +26,7 @@ no social background workers and no social database connection. Tests prove this
 
 To switch it on in an environment:
 
-1. Phatu has applied migrations 017–020, set the `social_api_user` password and run the term import (below).
+1. Phatu has applied migrations 017–020 (and 022 for the Fan Zone basics and Match Insight), set the `social_api_user` password and run the term import (below).
 2. Set the configuration below in the host's variables (secrets in the secret store).
 3. Set `Social__Enabled=true` and **keep the service at one instance** (SignalR groups live in memory until a backplane is
    added; [deployment.md](../api/deployment.md#social-module-off-by-default)).
@@ -51,6 +53,9 @@ none of it is read. Startup refuses unsafe values outside Development and Testin
 | `Social__RateLimits__*` | see `SocialRateLimits.cs` | Posts 10/min, threads 3/10 min, votes 60/min, Calls 10/h, reports 20/h, room writes 10/min, 600/min per user and 300/min per IP on social routes. Separate from the API's `RateLimits__*`, which are unchanged |
 | `Social__Moderation__TermRefreshSeconds` | 300 | How often the term list is reloaded from the database |
 | `Social__LiveFeed__*`, `Social__Resolution__*`, `Social__IntegrityVerifier__*`, `Social__Checkpoint__*`, `Social__HubSessions__*` | on | Background workers (`Enabled`, poll intervals) |
+| `Social__PickMinAccountAgeHours` | 24 | A win pick counts publicly only if the account was this old when it was made (the fake-account guard) |
+| `Social__InsightCacheSeconds` | 30 | How long a match's insight is cached |
+| `Social__Insight__SnapshotEnabled`, `__SnapshotPollSeconds`, `__SnapshotLookbackDays` | true, 60, 3 | The background pass that takes kickoff snapshots |
 | `Social__BasePoints`, `Social__EditWindowMinutes` | 10, 15 | Must stay: migration 019 writes them into database triggers |
 
 Generate keys with `dotnet run --project tools/Touchline.Social.KeyGen` (prints `Social__Integrity__...` lines; paste them

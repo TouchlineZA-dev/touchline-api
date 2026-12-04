@@ -710,6 +710,2588 @@
         }
       }
     },
+    "/api/v1/social/posts/{id}": {
+      "delete": {
+        "tags": [
+          "FanZone"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Posts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditPostRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditPostRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/EditPostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (code: call_locked, call_exists, already_voted, edit_window_closed, room_closed, already_reported, no_change, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Human-readable explanation.",
+                  "code": "call_locked"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited). Wait and retry; Retry-After says how long.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Human-readable explanation.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/rooms/{roomId}/messages/{id}": {
+      "delete": {
+        "tags": [
+          "FanZone"
+        ],
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/rooms/{id}": {
+      "patch": {
+        "tags": [
+          "FanZone"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameRoomRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameRoomRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameRoomRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (code: call_locked, call_exists, already_voted, edit_window_closed, room_closed, already_reported, no_change, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Human-readable explanation.",
+                  "code": "call_locked"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited). Wait and retry; Retry-After says how long.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Human-readable explanation.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/rooms/{id}/invite-code": {
+      "post": {
+        "tags": [
+          "FanZone"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (code: call_locked, call_exists, already_voted, edit_window_closed, room_closed, already_reported, no_change, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Human-readable explanation.",
+                  "code": "call_locked"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited). Wait and retry; Retry-After says how long.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Human-readable explanation.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/rooms/{id}/close": {
+      "post": {
+        "tags": [
+          "FanZone"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (code: call_locked, call_exists, already_voted, edit_window_closed, room_closed, already_reported, no_change, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Human-readable explanation.",
+                  "code": "call_locked"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited). Wait and retry; Retry-After says how long.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Human-readable explanation.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/rooms/{id}/leave": {
+      "post": {
+        "tags": [
+          "FanZone"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (code: call_locked, call_exists, already_voted, edit_window_closed, room_closed, already_reported, no_change, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Human-readable explanation.",
+                  "code": "call_locked"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited). Wait and retry; Retry-After says how long.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Human-readable explanation.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/rooms/{id}/members": {
+      "get": {
+        "tags": [
+          "FanZone"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoomMemberView"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoomMemberView"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoomMemberView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/blocks/{userId}": {
+      "put": {
+        "tags": [
+          "FanZone"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedFanView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedFanView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedFanView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (code: call_locked, call_exists, already_voted, edit_window_closed, room_closed, already_reported, no_change, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Human-readable explanation.",
+                  "code": "call_locked"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited). Wait and retry; Retry-After says how long.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Human-readable explanation.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "FanZone"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/blocks": {
+      "get": {
+        "tags": [
+          "FanZone"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedFanView"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedFanView"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedFanView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/me/posts": {
+      "get": {
+        "tags": [
+          "FanZone"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfPostView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfPostView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfPostView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/me/replies": {
+      "get": {
+        "tags": [
+          "FanZone"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepliesToMe"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepliesToMe"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepliesToMe"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/me/replies/seen": {
+      "post": {
+        "tags": [
+          "FanZone"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RepliesSeenRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RepliesSeenRequest"
+                  }
+                ]
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RepliesSeenRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepliesSeenResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepliesSeenResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepliesSeenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (code: call_locked, call_exists, already_voted, edit_window_closed, room_closed, already_reported, no_change, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Human-readable explanation.",
+                  "code": "call_locked"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited). Wait and retry; Retry-After says how long.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Human-readable explanation.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/me/calls": {
+      "get": {
+        "tags": [
+          "FanZone"
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfCallView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfCallView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfCallView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/me/rooms": {
+      "get": {
+        "tags": [
+          "FanZone"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoomView"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoomView"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoomView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/fixtures/{fixtureId}/pick": {
+      "put": {
+        "tags": [
+          "Insight"
+        ],
+        "parameters": [
+          {
+            "name": "fixtureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/PickRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (code: call_locked, call_exists, already_voted, edit_window_closed, room_closed, already_reported, no_change, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Human-readable explanation.",
+                  "code": "call_locked"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited). Wait and retry; Retry-After says how long.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Human-readable explanation.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/fixtures/{fixtureId}/insight": {
+      "get": {
+        "tags": [
+          "Insight"
+        ],
+        "parameters": [
+          {
+            "name": "fixtureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/insight/track-record": {
+      "get": {
+        "tags": [
+          "Insight"
+        ],
+        "parameters": [
+          {
+            "name": "season",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "competitionId",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackRecordView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackRecordView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackRecordView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/social/health/live": {
       "get": {
         "tags": [
@@ -2978,247 +5560,6 @@
         }
       }
     },
-    "/api/v1/social/posts/{id}": {
-      "get": {
-        "tags": [
-          "Posts"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer",
-              "format": "int64"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/PostView"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PostView"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PostView"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
-            "content": {
-              "application/problem\u002Bjson": {
-                "example": {
-                  "type": "https://tools.ietf.org/html/rfc9110",
-                  "title": "The request can\u0027t be accepted",
-                  "status": 400,
-                  "detail": "Human-readable explanation.",
-                  "code": "invalid_request"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
-            "content": {
-              "application/problem\u002Bjson": {
-                "example": {
-                  "type": "https://tools.ietf.org/html/rfc9110",
-                  "title": "Not found",
-                  "status": 404,
-                  "detail": "Human-readable explanation.",
-                  "code": "post_not_found"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
-            "content": {
-              "application/problem\u002Bjson": {
-                "example": {
-                  "type": "https://tools.ietf.org/html/rfc9110",
-                  "title": "Service unavailable",
-                  "status": 503,
-                  "detail": "Human-readable explanation.",
-                  "code": "database_unavailable"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "Posts"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer",
-              "format": "int64"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EditPostRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EditPostRequest"
-              }
-            },
-            "application/*\u002Bjson": {
-              "schema": {
-                "$ref": "#/components/schemas/EditPostRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/PostView"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PostView"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PostView"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
-            "content": {
-              "application/problem\u002Bjson": {
-                "example": {
-                  "type": "https://tools.ietf.org/html/rfc9110",
-                  "title": "The request can\u0027t be accepted",
-                  "status": 400,
-                  "detail": "Human-readable explanation.",
-                  "code": "invalid_request"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
-            "content": {
-              "application/problem\u002Bjson": {
-                "example": {
-                  "type": "https://tools.ietf.org/html/rfc9110",
-                  "title": "Not found",
-                  "status": 404,
-                  "detail": "Human-readable explanation.",
-                  "code": "post_not_found"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
-            "content": {
-              "application/problem\u002Bjson": {
-                "example": {
-                  "type": "https://tools.ietf.org/html/rfc9110",
-                  "title": "Session expired",
-                  "status": 401,
-                  "detail": "Human-readable explanation.",
-                  "code": "token_expired",
-                  "retry": "refresh"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
-            "content": {
-              "application/problem\u002Bjson": {
-                "example": {
-                  "type": "https://tools.ietf.org/html/rfc9110",
-                  "title": "Forbidden",
-                  "status": 403,
-                  "detail": "Human-readable explanation.",
-                  "code": "profile_required"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict (code: call_locked, call_exists, already_voted, edit_window_closed, room_closed, already_reported, no_change, ...)",
-            "content": {
-              "application/problem\u002Bjson": {
-                "example": {
-                  "type": "https://tools.ietf.org/html/rfc9110",
-                  "title": "Conflict",
-                  "status": 409,
-                  "detail": "Human-readable explanation.",
-                  "code": "call_locked"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests (code: rate_limited). Wait and retry; Retry-After says how long.",
-            "content": {
-              "application/problem\u002Bjson": {
-                "example": {
-                  "type": "https://tools.ietf.org/html/rfc9110",
-                  "title": "Too many requests",
-                  "status": 429,
-                  "detail": "Human-readable explanation.",
-                  "code": "rate_limited"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
-            "content": {
-              "application/problem\u002Bjson": {
-                "example": {
-                  "type": "https://tools.ietf.org/html/rfc9110",
-                  "title": "Service unavailable",
-                  "status": 503,
-                  "detail": "Human-readable explanation.",
-                  "code": "database_unavailable"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/social/posts/{id}/replies": {
       "get": {
         "tags": [
@@ -3964,89 +6305,6 @@
         }
       }
     },
-    "/api/v1/social/rooms/{id}": {
-      "get": {
-        "tags": [
-          "Rooms"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer",
-              "format": "int64"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/RoomView"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RoomView"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RoomView"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
-            "content": {
-              "application/problem\u002Bjson": {
-                "example": {
-                  "type": "https://tools.ietf.org/html/rfc9110",
-                  "title": "The request can\u0027t be accepted",
-                  "status": 400,
-                  "detail": "Human-readable explanation.",
-                  "code": "invalid_request"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
-            "content": {
-              "application/problem\u002Bjson": {
-                "example": {
-                  "type": "https://tools.ietf.org/html/rfc9110",
-                  "title": "Not found",
-                  "status": 404,
-                  "detail": "Human-readable explanation.",
-                  "code": "post_not_found"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
-            "content": {
-              "application/problem\u002Bjson": {
-                "example": {
-                  "type": "https://tools.ietf.org/html/rfc9110",
-                  "title": "Service unavailable",
-                  "status": 503,
-                  "detail": "Human-readable explanation.",
-                  "code": "database_unavailable"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/social/rooms/{id}/messages": {
       "get": {
         "tags": [
@@ -4460,6 +6718,13 @@
                 "string"
               ],
               "format": "int32"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -17906,6 +20171,172 @@
           }
         }
       },
+      "BlockedFanView": {
+        "required": [
+          "userId",
+          "username",
+          "blockedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "username": {
+            "type": "string"
+          },
+          "blockedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BuzzView": {
+        "required": [
+          "posts",
+          "calls",
+          "fans"
+        ],
+        "type": "object",
+        "properties": {
+          "posts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "calls": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fans": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CalibrationBucketView": {
+        "required": [
+          "from",
+          "to",
+          "count",
+          "meanPredicted",
+          "observedRate"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "to": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "meanPredicted": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "observedRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "CallersSummary": {
+        "required": [
+          "callCount",
+          "homePct",
+          "drawPct",
+          "awayPct",
+          "leans"
+        ],
+        "type": "object",
+        "properties": {
+          "callCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "homePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "drawPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "awayPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "leans": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CallParameter": {
         "required": [
           "name",
@@ -18132,6 +20563,9 @@
               "null",
               "boolean"
             ]
+          },
+          "blockedAuthor": {
+            "type": "boolean"
           }
         }
       },
@@ -18872,6 +21306,201 @@
           }
         }
       },
+      "FormView": {
+        "required": [
+          "home",
+          "away"
+        ],
+        "type": "object",
+        "properties": {
+          "home": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "away": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "HeadToHeadView": {
+        "required": [
+          "meetings",
+          "homeWins",
+          "draws",
+          "awayWins"
+        ],
+        "type": "object",
+        "properties": {
+          "meetings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingView"
+            }
+          },
+          "homeWins": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "draws": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "awayWins": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "InsightView": {
+        "required": [
+          "fixtureId",
+          "homeTeam",
+          "awayTeam",
+          "homeTeamId",
+          "awayTeamId",
+          "competition",
+          "kickoff",
+          "stateId",
+          "picks",
+          "callers",
+          "headToHead",
+          "form",
+          "buzz",
+          "statsEstimate",
+          "result",
+          "fromSnapshot",
+          "snapshotAt",
+          "snapshotId"
+        ],
+        "type": "object",
+        "properties": {
+          "fixtureId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "homeTeam": {
+            "type": "string"
+          },
+          "awayTeam": {
+            "type": "string"
+          },
+          "homeTeamId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "awayTeamId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "competition": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kickoff": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "stateId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "picks": {
+            "$ref": "#/components/schemas/PickSummary"
+          },
+          "callers": {
+            "$ref": "#/components/schemas/CallersSummary"
+          },
+          "headToHead": {
+            "$ref": "#/components/schemas/HeadToHeadView"
+          },
+          "form": {
+            "$ref": "#/components/schemas/FormView"
+          },
+          "buzz": {
+            "$ref": "#/components/schemas/BuzzView"
+          },
+          "statsEstimate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SharesView"
+              }
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResultView"
+              }
+            ]
+          },
+          "fromSnapshot": {
+            "type": "boolean"
+          },
+          "snapshotAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "snapshotId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "IntegrityView": {
         "required": [
           "contentHash",
@@ -19058,6 +21687,60 @@
           }
         }
       },
+      "MeetingView": {
+        "required": [
+          "fixtureId",
+          "kickoff",
+          "homeTeam",
+          "awayTeam",
+          "homeScore",
+          "awayScore",
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "fixtureId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kickoff": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "homeTeam": {
+            "type": "string"
+          },
+          "awayTeam": {
+            "type": "string"
+          },
+          "homeScore": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "awayScore": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "result": {
+            "type": "string"
+          }
+        }
+      },
       "MeResponse": {
         "required": [
           "userId",
@@ -19141,6 +21824,12 @@
               "null",
               "boolean"
             ]
+          },
+          "removed": {
+            "type": "boolean"
+          },
+          "blockedAuthor": {
+            "type": "boolean"
           }
         }
       },
@@ -19552,6 +22241,144 @@
           }
         }
       },
+      "PickRequest": {
+        "required": [
+          "pick"
+        ],
+        "type": "object",
+        "properties": {
+          "pick": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PickResult": {
+        "required": [
+          "fixtureId",
+          "pick",
+          "insight"
+        ],
+        "type": "object",
+        "properties": {
+          "fixtureId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pick": {
+            "type": "string"
+          },
+          "insight": {
+            "$ref": "#/components/schemas/InsightView"
+          }
+        }
+      },
+      "PickSummary": {
+        "required": [
+          "total",
+          "countedTotal",
+          "home",
+          "draw",
+          "away",
+          "homePct",
+          "drawPct",
+          "awayPct",
+          "myPick",
+          "locked",
+          "notEnoughPicks"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "countedTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "home": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "draw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "away": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "homePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "drawPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "awayPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "myPick": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "notEnoughPicks": {
+            "type": "boolean"
+          }
+        }
+      },
       "PostView": {
         "required": [
           "id",
@@ -19671,6 +22498,12 @@
                 "$ref": "#/components/schemas/CallView"
               }
             ]
+          },
+          "removed": {
+            "type": "boolean"
+          },
+          "blockedAuthor": {
+            "type": "boolean"
           },
           "verified": {
             "type": [
@@ -19884,6 +22717,20 @@
           }
         }
       },
+      "RenameRoomRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "RenameTeamRequest": {
         "required": [
           "name"
@@ -19892,6 +22739,84 @@
         "properties": {
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "RepliesSeenRequest": {
+        "required": [
+          "upToPostId"
+        ],
+        "type": "object",
+        "properties": {
+          "upToPostId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "RepliesSeenResponse": {
+        "required": [
+          "unseenCount"
+        ],
+        "type": "object",
+        "properties": {
+          "unseenCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RepliesToMe": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "hasMore",
+          "unseenCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostView"
+            }
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "unseenCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -20148,6 +23073,47 @@
           }
         }
       },
+      "ResultView": {
+        "required": [
+          "homeScore",
+          "awayScore",
+          "outcome",
+          "fansCalledItPct"
+        ],
+        "type": "object",
+        "properties": {
+          "homeScore": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "awayScore": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "fansCalledItPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ReviewAdCampaignRequest": {
         "type": "object",
         "properties": {
@@ -20205,6 +23171,35 @@
           },
           "integrity": {
             "$ref": "#/components/schemas/IntegrityView"
+          }
+        }
+      },
+      "RoomMemberView": {
+        "required": [
+          "userId",
+          "username",
+          "isOwner",
+          "joinedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "username": {
+            "type": "string"
+          },
+          "isOwner": {
+            "type": "boolean"
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -20306,6 +23301,13 @@
           },
           "isHidden": {
             "type": "boolean"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -20390,6 +23392,91 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SharesView": {
+        "required": [
+          "homePct",
+          "drawPct",
+          "awayPct"
+        ],
+        "type": "object",
+        "properties": {
+          "homePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "drawPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "awayPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SourceTrackRecord": {
+        "required": [
+          "name",
+          "label",
+          "matches",
+          "hitRate",
+          "brier",
+          "calibration"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "matches": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hitRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "brier": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "calibration": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalibrationBucketView"
+            }
           }
         }
       },
@@ -20653,6 +23740,49 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "TrackRecordView": {
+        "required": [
+          "seasonId",
+          "competitionId",
+          "matches",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "seasonId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "competitionId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "matches": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceTrackRecord"
+            }
           }
         }
       },
@@ -21017,6 +24147,18 @@
       "name": "Calls"
     },
     {
+      "name": "FanZone"
+    },
+    {
+      "name": "Posts"
+    },
+    {
+      "name": "Rooms"
+    },
+    {
+      "name": "Insight"
+    },
+    {
       "name": "Health"
     },
     {
@@ -21036,12 +24178,6 @@
     },
     {
       "name": "Reports"
-    },
-    {
-      "name": "Posts"
-    },
-    {
-      "name": "Rooms"
     },
     {
       "name": "Threads"
