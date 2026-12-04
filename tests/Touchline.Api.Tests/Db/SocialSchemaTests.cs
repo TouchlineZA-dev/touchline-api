@@ -61,11 +61,13 @@ public sealed class SocialSchemaTests
         Assert.True(await db.ScalarAsync<bool>("SELECT to_regclass('social.call_resolutions') IS NOT NULL"));
     }
 
-    [SkippableFact]
-    public async Task Social_sql_behaviour_checks_pass()
+    [SkippableTheory]
+    [InlineData("social_schema_test.sql")]
+    [InlineData("fan_zone_schema_test.sql")]   // 022
+    public async Task Social_sql_behaviour_checks_pass(string file)
     {
         var db = await TestDatabase.CreateAsync(await ServerOrSkip(), "social_sql");
-        var script = await File.ReadAllTextAsync(Path.Combine(TestDatabase.RepoRoot(), "tests", "db", "social", "social_schema_test.sql"));
+        var script = await File.ReadAllTextAsync(Path.Combine(TestDatabase.RepoRoot(), "tests", "db", "social", file));
         // psql meta-commands (\set, \echo) aren't SQL; everything else runs as written. A failed check raises.
         var sql = Regex.Replace(script, @"^\\.*$", "", RegexOptions.Multiline);
 

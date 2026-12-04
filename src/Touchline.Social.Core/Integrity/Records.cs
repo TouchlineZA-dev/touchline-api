@@ -99,4 +99,43 @@ public static class Records
             .Add("invalid_votes", invalidVotes)
             .Add("points", points.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))
             .Add("created_at", createdAt);
+
+    /// <summary>
+    /// An author removing their own post or room message (migration 022). Nothing is deleted or rewritten: the removed
+    /// record keeps its row, hash and ledger entry; this record, signed into the same chain, makes readers show
+    /// "Removed by the author" instead of the text.
+    /// </summary>
+    public static CanonicalRecord AuthorRemove(long id, string targetType, long targetId, int authorId, DateTimeOffset createdAt) =>
+        new CanonicalRecord(RecordTypes.AuthorRemove)
+            .Add("id", id)
+            .Add("target_type", targetType)
+            .Add("target_id", targetId)
+            .Add("author_id", authorId)
+            .Add("created_at", createdAt);
+
+    /// <summary>A fan's win-prediction pick for a fixture (home, draw or away). The latest pick before kickoff counts.</summary>
+    public static CanonicalRecord MatchPick(long id, int fixtureId, int userId, string pick, DateTimeOffset createdAt) =>
+        new CanonicalRecord(RecordTypes.MatchPick)
+            .Add("id", id)
+            .Add("fixture_id", fixtureId)
+            .Add("user_id", userId)
+            .Add("pick", pick)
+            .Add("created_at", createdAt);
+
+    /// <summary>
+    /// The picks frozen at kickoff: the counted home/draw/away split, all picks and counted picks, and each prediction
+    /// source's shares (source name to "home/draw/away" with 4 decimals, sorted by name).
+    /// </summary>
+    public static CanonicalRecord PickSnapshot(long id, int fixtureId, int home, int draw, int away, int total, int countedTotal,
+        IReadOnlyDictionary<string, string> sources, DateTimeOffset takenAt) =>
+        new CanonicalRecord(RecordTypes.PickSnapshot)
+            .Add("id", id)
+            .Add("fixture_id", fixtureId)
+            .Add("home", home)
+            .Add("draw", draw)
+            .Add("away", away)
+            .Add("total", total)
+            .Add("counted_total", countedTotal)
+            .Add("sources", sources)
+            .Add("taken_at", takenAt);
 }

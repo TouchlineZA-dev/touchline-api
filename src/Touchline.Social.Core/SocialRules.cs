@@ -46,4 +46,11 @@ public sealed class SocialRules
 
     public int RoomHistoryPageSize { get; set; } = 50;
     public int PrivateRoomsPerUserPerFixture { get; set; } = 3;
+
+    // Match Insight (migration 022)
+    /// <summary>Picks from accounts younger than this are stored but not counted publicly (a guard against fake accounts).</summary>
+    public int PickMinAccountAgeHours { get; set; } = 24;
+
+    /// <summary>How long a fixture's public insight is cached.</summary>
+    public int InsightCacheSeconds { get; set; } = 30;
 }

@@ -32,6 +32,9 @@ public static class Chains
     public static string Thread(long threadId) => $"thread:{threadId}";
 
     public static string Room(long roomId) => $"room:{roomId}";
+
+    /// <summary>A fixture's win-prediction picks and its kickoff snapshot (migration 022).</summary>
+    public static string Picks(int fixtureId) => $"picks:{fixtureId}";
 }
 
 /// <summary>The record_type values in social.ledger.</summary>
@@ -45,9 +48,12 @@ public static class RecordTypes
     public const string RoomMessage = "room_message";
     public const string ModAction = "mod_action";
     public const string CallResolution = "call_resolution";
+    public const string AuthorRemove = "author_remove";
+    public const string MatchPick = "match_pick";
+    public const string PickSnapshot = "pick_snapshot";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>
     {
-        Thread, Post, PostRevision, Call, CallVote, RoomMessage, ModAction, CallResolution,
+        Thread, Post, PostRevision, Call, CallVote, RoomMessage, ModAction, CallResolution, AuthorRemove, MatchPick, PickSnapshot,
     };
 }
