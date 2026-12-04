@@ -15171,6 +15171,266 @@
         }
       }
     },
+    "/api/v1/admin/prices/valuation/preview": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "seasonId",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation failed (code: rule_violation, invalid_request, target_gameweek_required, insufficient_funds, username_cooldown, ...). \u0027violations\u0027 names each broken rule (docs/api/errors.md, Rule names).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Some rules aren\u0027t met",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "rule_violation",
+                  "violations": [
+                    {
+                      "rule": "club_limit",
+                      "message": "Max 3 players from Orlando Pirates; you have 4."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: forbidden, account_suspended, account_deleted, reauthentication_required)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (code: stale_squad, gameweek_locked, price_changed, quote_expired, idempotency_key_reused, username_taken, team_exists, league_full, already_member, draft_stale, ...). \u0027current\u0027 holds the latest state when there is one.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Team changed",
+                  "status": 409,
+                  "detail": "Human-readable explanation.",
+                  "code": "stale_squad"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for this manager in a minute (code: rate_limited). Wait and retry; the session is fine.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Human-readable explanation.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: not_found, draft_not_found)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "not_found"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Data or schema not available (code: drafts_unavailable for drafts before migration 015)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Schema not ready",
+                  "status": 503,
+                  "detail": "Human-readable explanation."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/prices/valuation/publish": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "seasonId",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation failed (code: rule_violation, invalid_request, target_gameweek_required, insufficient_funds, username_cooldown, ...). \u0027violations\u0027 names each broken rule (docs/api/errors.md, Rule names).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Some rules aren\u0027t met",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "rule_violation",
+                  "violations": [
+                    {
+                      "rule": "club_limit",
+                      "message": "Max 3 players from Orlando Pirates; you have 4."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: forbidden, account_suspended, account_deleted, reauthentication_required)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (code: stale_squad, gameweek_locked, price_changed, quote_expired, idempotency_key_reused, username_taken, team_exists, league_full, already_member, draft_stale, ...). \u0027current\u0027 holds the latest state when there is one.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Team changed",
+                  "status": 409,
+                  "detail": "Human-readable explanation.",
+                  "code": "stale_squad"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for this manager in a minute (code: rate_limited). Wait and retry; the session is fine.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Human-readable explanation.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: not_found, draft_not_found)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "not_found"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Data or schema not available (code: drafts_unavailable for drafts before migration 015)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Schema not ready",
+                  "status": 503,
+                  "detail": "Human-readable explanation."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/players/{id}/price-override": {
       "put": {
         "tags": [
