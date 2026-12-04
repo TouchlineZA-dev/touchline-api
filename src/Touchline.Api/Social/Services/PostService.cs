@@ -156,7 +156,7 @@ public sealed partial class PostService(Db db, LedgerWriter ledger, TextPolicy t
                 CreatedAt: r.Get<DateTimeOffset>("created_at"), Hidden: r.Get<bool>("is_hidden"), ThreadHidden: r.Get<bool>("thread_hidden")), ct);
         if (post == default) throw ApiProblem.NotFound("post_not_found", "There's no post with that id.");
         if (post.AuthorId != me) throw ApiProblem.Forbidden("not_author", "Only the author can edit a post.");
-        if (post.Kind != "take") throw ApiProblem.Conflict("not_editable", "A Call can never be edited.");
+        if (post.Kind != "take") throw ApiProblem.Conflict("not_editable", "A Call or a half-time switch post can never be edited.");
         if (post.ThreadHidden) throw ThreadHidden();
         if (post.Hidden) throw ApiProblem.Conflict("post_hidden", "This post has been hidden by a moderator.");
         if (await IsRemovedAsync(postId, ct)) throw PostRemoved();
@@ -216,7 +216,8 @@ public sealed partial class PostService(Db db, LedgerWriter ledger, TextPolicy t
             if (post == default) throw ApiProblem.NotFound("post_not_found", "There's no post with that id.");
             if (post.ThreadHidden) throw ThreadHidden();
             if (post.Hidden) throw ApiProblem.Conflict("post_hidden", "This post has been hidden by a moderator.");
-            if (post.Kind != "take") throw ApiProblem.Conflict("not_votable", "Calls take agree/disagree votes (PUT /calls/{id}/vote), not upvotes.");
+            // Takes and half-time switch posts take upvotes; Calls take agree/disagree votes.
+            if (post.Kind == "call") throw ApiProblem.Conflict("not_votable", "Calls take agree/disagree votes (PUT /calls/{id}/vote), not upvotes.");
             if (await IsRemovedAsync(postId, ct)) throw PostRemoved();
             await tx.ExecuteAsync("""
                 INSERT INTO social.post_votes (post_id, user_id, value) VALUES (@postId, @me, @value)
@@ -249,7 +250,7 @@ public sealed partial class PostService(Db db, LedgerWriter ledger, TextPolicy t
             r => (ThreadId: r.Get<long>("thread_id"), AuthorId: r.Get<int>("author_id"), Kind: r.Get<string>("kind")), ct);
         if (post == default) throw ApiProblem.NotFound("post_not_found", "There's no post with that id.");
         if (post.AuthorId != me) throw ApiProblem.Forbidden("not_author", "Only the author can remove a post.");
-        if (post.Kind != "take") throw ApiProblem.Conflict("not_removable", "A Call can't be withdrawn or removed.");
+        if (post.Kind != "take") throw ApiProblem.Conflict("not_removable", "A Call or a half-time switch can't be withdrawn or removed.");
         if (await IsRemovedAsync(postId, ct)) throw PostRemoved();
         try
         {

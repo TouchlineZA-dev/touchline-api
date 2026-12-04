@@ -28,12 +28,16 @@ public sealed record SharesView(int HomePct, int DrawPct, int AwayPct);
 public sealed record ResultView(short? HomeScore, short? AwayScore, string Outcome, int? FansCalledItPct);
 
 /// <summary>
-/// GET /fixtures/{id}/insight. Fan opinion and simple stats, never odds. After kickoff the picks, callers and estimate come
+/// GET /fixtures/{id}/insight. Football stats and fan opinion only. After kickoff the picks, callers and estimate come
 /// from the signed kickoff snapshot (fromSnapshot, snapshotAt).
 /// </summary>
 public sealed record InsightView(int FixtureId, string HomeTeam, string AwayTeam, int? HomeTeamId, int? AwayTeamId, string? Competition,
     DateTimeOffset? Kickoff, short? StateId, PickSummary Picks, CallersSummary Callers, HeadToHeadView HeadToHead, FormView Form, BuzzView Buzz,
-    SharesView? StatsEstimate, ResultView? Result, bool FromSnapshot, DateTimeOffset? SnapshotAt, long? SnapshotId);
+    SharesView? StatsEstimate, ResultView? Result, bool FromSnapshot, DateTimeOffset? SnapshotAt, long? SnapshotId)
+{
+    /// <summary>The half-time switch picture (023), once the match has reached half-time; null before, or before 023 is live.</summary>
+    public HalftimeView? Halftime { get; init; }
+}
 
 /// <summary>PUT /fixtures/{id}/pick: the pick stored and the insight as the caller now sees it.</summary>
 public sealed record PickResult(int FixtureId, string Pick, InsightView Insight);

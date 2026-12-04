@@ -107,6 +107,11 @@ public static class SocialModule
         services.AddScoped<Services.Insight.IPredictionSource, Services.Insight.TopPredictorsSource>();
         services.AddScoped<Services.Insight.IPredictionSource, Services.Insight.StatsSource>();
         services.AddScoped<Services.Insight.InsightService>();
+        // Half-time switch, awards and the stats panel (023).
+        services.AddScoped<Services.Insight.MatchMoments>();
+        services.AddScoped<Services.Insight.HalftimeService>();
+        services.AddScoped<Services.Insight.AwardsService>();
+        services.AddScoped<Services.Insight.MatchStatsService>();
         services.Configure<InsightOptions>(config.GetSection(InsightOptions.SectionName));
         services.AddHostedService<PickSnapshotWorker>();
         services.AddScoped<LeaderboardService>();

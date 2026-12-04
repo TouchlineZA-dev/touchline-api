@@ -44,7 +44,8 @@ public sealed class InsightDbTests(PostgresFixture db)
 
     private async Task<int> InsertFixture(int homeId, int awayId, DateTimeOffset kickoff, short state, short? hs, short? aws, int? seasonId = null)
     {
-        var season = seasonId ?? await db.ScalarAsync<int>("SELECT id FROM football.seasons WHERE is_current ORDER BY id DESC LIMIT 1");
+        var season = seasonId ?? await db.ScalarAsync<int>("SELECT COALESCE(max(id), 0) FROM football.seasons WHERE is_current");
+        if (season == 0) season = await db.NewSeasonAsync();
         var competition = await db.ScalarAsync<int>("SELECT competition_id FROM football.seasons WHERE id = $1", season);
         return await db.ScalarAsync<int>("""
             INSERT INTO football.fixtures (sportmonks_fixture_id, competition_id, season_id, home_team_id, away_team_id, starting_at, state_id, home_score, away_score)

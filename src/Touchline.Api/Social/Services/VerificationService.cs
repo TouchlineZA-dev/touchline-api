@@ -43,6 +43,8 @@ public sealed partial class VerificationService(Db db, RecordLoader records, Led
         // The record types migration 022 adds don't exist before it.
         if (recordType is RecordTypes.AuthorRemove or RecordTypes.MatchPick or RecordTypes.PickSnapshot && !await schema.FanZoneAsync(ct))
             throw ApiProblem.NotFound("record_not_found", $"There's no {recordType} with that id.");
+        if (RecordTypes.HalftimeAwards.Contains(recordType) && !await schema.HalftimeAwardsAsync(ct))
+            throw ApiProblem.NotFound("record_not_found", $"There's no {recordType} with that id.");
         // Removing a private room's message is part of that room's chain: the same members-only rule.
         if (recordType == RecordTypes.AuthorRemove
             && await db.ScalarAsync<long?>("""

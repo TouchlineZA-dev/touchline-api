@@ -42,6 +42,20 @@ public sealed class SchemaInfo(Db db, TimeProvider time)
         && await HasTableAsync("social", "reply_seen", ct) && await HasTableAsync("social", "match_picks", ct)
         && await HasTableAsync("social", "pick_snapshots", ct) && await HasColumnAsync("social", "rooms", "closed_at", ct);
 
+    /// <summary>
+    /// Migration 023: the half-time switch, Man of the Match and Man of the Weekend (on top of 022). Until it is live
+    /// those routes answer 503 schema_not_ready and insight has no half-time section.
+    /// </summary>
+    public async Task<bool> HalftimeAwardsAsync(CancellationToken ct = default) =>
+        await FanZoneAsync(ct) && await HasTableAsync("social", "match_moments", ct) && await HasTableAsync("social", "pick_switches", ct)
+        && await HasTableAsync("social", "halftime_snapshots", ct) && await HasTableAsync("social", "motm_votes", ct)
+        && await HasTableAsync("social", "motm_results", ct) && await HasTableAsync("social", "motw_votes", ct)
+        && await HasTableAsync("social", "motw_results", ct) && await HasTableAsync("football", "player_lineups", ct);
+
+    /// <summary>The gameweek tables Man of the Weekend reads (app.gameweeks and the fixture assignments, V043).</summary>
+    public async Task<bool> GameweeksAsync(CancellationToken ct = default) =>
+        await HasTableAsync("app", "gameweeks", ct) && await HasTableAsync("app", "fixture_gameweek_assignments", ct);
+
     /// <summary>Forget the cache (tests, or after a known migration).</summary>
     public void Reset() => _snapshot = null;
 

@@ -18,7 +18,8 @@ public sealed class InsightOptions
 }
 
 /// <summary>
-/// Takes the kickoff snapshot (signed pick_snapshot) for fixtures that have kicked off. Reading a fixture's insight after
+/// Takes the kickoff snapshot (signed pick_snapshot) for fixtures that have kicked off, and (023) the half-time snapshots and
+/// award results that are due. Reading a fixture's insight after
 /// kickoff also takes it if this pass hasn't yet, so the pass only keeps snapshots timely for the track record.
 /// </summary>
 public sealed class PickSnapshotWorker(IServiceScopeFactory scopes, IOptions<InsightOptions> options, ILogger<PickSnapshotWorker> logger) : BackgroundService
@@ -34,6 +35,11 @@ public sealed class PickSnapshotWorker(IServiceScopeFactory scopes, IOptions<Ins
                 await using var scope = scopes.CreateAsyncScope();
                 var taken = await scope.ServiceProvider.GetRequiredService<InsightService>().SnapshotPassAsync(options.Value.SnapshotLookbackDays, stoppingToken);
                 if (taken > 0) logger.LogInformation("Took {Count} pick snapshots", taken);
+                // 023: half-time windows that have closed, and Man of the Match / Man of the Weekend votes that are due to close.
+                var halftime = await scope.ServiceProvider.GetRequiredService<HalftimeService>().PassAsync(options.Value.SnapshotLookbackDays, stoppingToken);
+                if (halftime > 0) logger.LogInformation("Took {Count} half-time snapshots", halftime);
+                var awards = await scope.ServiceProvider.GetRequiredService<AwardsService>().PassAsync(options.Value.SnapshotLookbackDays, stoppingToken);
+                if (awards > 0) logger.LogInformation("Closed {Count} Man of the Match votes", awards);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

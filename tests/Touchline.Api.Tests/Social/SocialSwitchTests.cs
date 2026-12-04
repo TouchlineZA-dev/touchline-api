@@ -54,6 +54,13 @@ public sealed class SocialSwitchOffTests
         { "PUT", "/api/v1/social/fixtures/1/pick" },
         { "GET", "/api/v1/social/fixtures/1/insight" },
         { "GET", "/api/v1/social/insight/track-record" },
+        { "PUT", "/api/v1/social/fixtures/1/pick/halftime" },
+        { "GET", "/api/v1/social/fixtures/1/motm" },
+        { "PUT", "/api/v1/social/fixtures/1/motm" },
+        { "GET", "/api/v1/social/gameweeks/1/motw" },
+        { "PUT", "/api/v1/social/gameweeks/1/motw" },
+        { "GET", "/api/v1/social/awards" },
+        { "GET", "/api/v1/social/fixtures/1/stats" },
     };
 
     [Theory]

@@ -12,16 +12,16 @@ namespace Touchline.Api.Social.Services.Insight;
 
 /// <summary>
 /// Match Insight (022): fans' win picks, top predictors, head to head, form, buzz and a simple stats estimate.
-/// It's fan opinion and plain football facts, never odds or probabilities. Picks can be changed until kickoff (the latest
+/// It's fan opinion and plain football facts, nothing more. Picks can be changed until kickoff (the latest
 /// counts); at kickoff the picks and every prediction source are frozen into a signed pick_snapshot, and from then on the
 /// insight is served from that snapshot only.
 /// </summary>
 public sealed class InsightService(Db db, LedgerWriter ledger, SchemaInfo schema, FootballFacts football, PickCounter picks, CallerTally callers,
-    IEnumerable<IPredictionSource> sources, IMemoryCache cache, IOptions<SocialRules> rules, TimeProvider time, ILogger<InsightService> logger)
+    IEnumerable<IPredictionSource> sources, HalftimeService halftime, IMemoryCache cache, IOptions<SocialRules> rules, TimeProvider time, ILogger<InsightService> logger)
 {
     private SocialRules Rules => rules.Value;
 
-    private static string CacheKey(int fixtureId) => $"social:insight:{fixtureId}";
+    public static string CacheKey(int fixtureId) => $"social:insight:{fixtureId}";
 
     /// <summary>Picks are allowed while muted: they carry no text. 10 a minute (rate limit), changeable until kickoff.</summary>
     public async Task<PickResult> PickAsync(int fixtureId, int me, string? pick, CancellationToken ct)
@@ -71,12 +71,18 @@ public sealed class InsightService(Db db, LedgerWriter ledger, SchemaInfo schema
             cache.Set(CacheKey(fixtureId), shared, TimeSpan.FromSeconds(Math.Max(1, Rules.InsightCacheSeconds)));
         }
         var myPick = viewer.Id is { } id ? await picks.MyPickAsync(fixtureId, id, ct) : null;
-        return Shape(shared, myPick);
+        var view = Shape(shared, myPick);
+        if (shared.Halftime is { } ht && viewer.Id is { } me)
+        {
+            var mine = await halftime.MySwitchAsync(fixtureId, me, ct);
+            view = view with { Halftime = ht with { MySwitch = mine, CanSwitch = ht.Open && myPick is not null && mine is null } };
+        }
+        return view;
     }
 
     /// <summary>Everything that's the same for every caller, cached for a few seconds.</summary>
     private sealed record Shared(FixtureFacts Fixture, bool Locked, PickCounts Counts, CallersSummary Callers, HeadToHeadView HeadToHead, FormView Form,
-        BuzzView Buzz, SharesView? Estimate, ResultView? Result, bool FromSnapshot, DateTimeOffset? SnapshotAt, long? SnapshotId);
+        BuzzView Buzz, SharesView? Estimate, ResultView? Result, bool FromSnapshot, DateTimeOffset? SnapshotAt, long? SnapshotId, HalftimeView? Halftime);
 
     private async Task<Shared?> BuildSharedAsync(int fixtureId, CancellationToken ct)
     {
@@ -116,7 +122,9 @@ public sealed class InsightService(Db db, LedgerWriter ledger, SchemaInfo schema
         }
 
         ResultView? result = null;
-        if (MatchOutcome.Of(fixture.Result, now, Rules) is { } outcome)
+        var finalOutcome = MatchOutcome.Of(fixture.Result, now, Rules);
+        var halftimeView = locked ? await halftime.BuildAsync(fixture, finalOutcome, ct) : null;
+        if (finalOutcome is { } outcome)
         {
             int? calledIt = null;
             if (outcome != MatchOutcome.Void && counts.CountedTotal >= PickRules.MinCountedPicks)
@@ -126,7 +134,8 @@ public sealed class InsightService(Db db, LedgerWriter ledger, SchemaInfo schema
             }
             result = new ResultView(fixture.HomeScore, fixture.AwayScore, outcome, calledIt);
         }
-        return new Shared(fixture, locked, counts, callerSummary, headToHead, form, buzz, estimate, result, snapshot is not null, snapshot?.TakenAt, snapshot?.Id);
+        return new Shared(fixture, locked, counts, callerSummary, headToHead, form, buzz, estimate, result, snapshot is not null, snapshot?.TakenAt, snapshot?.Id,
+            halftimeView);
     }
 
     private static InsightView Shape(Shared s, string? myPick)
@@ -139,7 +148,7 @@ public sealed class InsightService(Db db, LedgerWriter ledger, SchemaInfo schema
             myPick, s.Locked, s.Counts.CountedTotal < PickRules.MinCountedPicks);
         var f = s.Fixture;
         return new InsightView(f.Id, f.HomeName, f.AwayName, f.HomeTeamId, f.AwayTeamId, f.CompetitionName, f.Kickoff, f.StateId, picks, s.Callers,
-            s.HeadToHead, s.Form, s.Buzz, s.Estimate, s.Result, s.FromSnapshot, s.SnapshotAt, s.SnapshotId);
+            s.HeadToHead, s.Form, s.Buzz, s.Estimate, s.Result, s.FromSnapshot, s.SnapshotAt, s.SnapshotId) { Halftime = s.Halftime };
     }
 
     private static CallersSummary Summarise(Shares? shares, int callCount)
@@ -255,18 +264,20 @@ public sealed class InsightService(Db db, LedgerWriter ledger, SchemaInfo schema
     public async Task<TrackRecordView> TrackRecordAsync(int? seasonId, int? competitionId, CancellationToken ct)
     {
         if (!await schema.FanZoneAsync(ct)) throw PostService.SchemaNotReady();
-        var rows = await db.QueryAsync("""
-            SELECT s.sources::text AS sources, f.state_id, f.home_score, f.away_score, f.starting_at
+        var halftimeLive = await schema.HalftimeAwardsAsync(ct);
+        var rows = await db.QueryAsync($"""
+            SELECT s.sources::text AS sources, f.state_id, f.home_score, f.away_score, f.starting_at,
+                   {(halftimeLive ? "(SELECT h.detail FROM social.halftime_snapshots h WHERE h.fixture_id = s.fixture_id)" : "NULL::text")} AS halftime
             FROM social.pick_snapshots s JOIN football.fixtures f ON f.id = s.fixture_id
             WHERE (@seasonId::integer IS NULL OR f.season_id = @seasonId::integer)
               AND (@competitionId::integer IS NULL OR f.competition_id = @competitionId::integer)
-            """, new { seasonId, competitionId }, r => (Sources: CallReader.ParseParams(r.Get<string>("sources")),
+            """, new { seasonId, competitionId }, r => (Sources: WithHalftime(CallReader.ParseParams(r.Get<string>("sources")), r.Get<string?>("halftime")),
                 Result: new Touchline.Social.Core.Calls.FixtureResult(r.Opt<short>("state_id"), r.Opt<short>("home_score"), r.Opt<short>("away_score"), r.Opt<DateTimeOffset>("starting_at"))), ct);
         var now = time.GetUtcNow();
         var decided = rows.Select(r => (r.Sources, Outcome: MatchOutcome.Of(r.Result, now, Rules)))
             .Where(r => r.Outcome is not null and not MatchOutcome.Void).ToList();
         var results = new List<SourceTrackRecord>();
-        foreach (var source in sources)
+        foreach (var source in sources.Select(s => (Name: s.Name, Label: s.Label)).Append((Name: HalftimeFansSource, Label: HalftimeFansLabel)))
         {
             var scored = decided.Where(r => r.Sources.ContainsKey(source.Name))
                 .Select(r => new ScoredPrediction(Shares.Parse(r.Sources[source.Name]), r.Outcome!)).ToList();
@@ -275,6 +286,19 @@ public sealed class InsightService(Db db, LedgerWriter ledger, SchemaInfo schema
                 record.Calibration.Select(b => new CalibrationBucketView(b.From, b.To, b.Count, b.MeanPredicted, b.ObservedRate)).ToList()));
         }
         return new TrackRecordView(seasonId, competitionId, decided.Count, results);
+    }
+
+    /// <summary>The fans' split after the half-time switch, scored like a source (from the signed half-time snapshot, 10+ counted picks).</summary>
+    public const string HalftimeFansSource = "halftimeFans";
+    public const string HalftimeFansLabel = "Fans at half-time";
+
+    private static IReadOnlyDictionary<string, string> WithHalftime(IReadOnlyDictionary<string, string> sources, string? halftimeDetail)
+    {
+        if (halftimeDetail is null) return sources;
+        var after = JsonSerializer.Deserialize<HalftimeDetail>(halftimeDetail, new JsonSerializerOptions(JsonSerializerDefaults.Web))?.After;
+        if (after is null || after.Total < PickRules.MinCountedPicks) return sources;
+        var merged = new Dictionary<string, string>(sources, StringComparer.Ordinal) { [HalftimeFansSource] = Shares.FromWeights(after.Home, after.Draw, after.Away)!.Format() };
+        return merged;
     }
 
     private static ApiProblem FixtureNotFound() => ApiProblem.NotFound("fixture_not_found", "There's no fixture with that id.");

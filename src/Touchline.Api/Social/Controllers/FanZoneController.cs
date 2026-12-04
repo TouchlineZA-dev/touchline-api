@@ -131,7 +131,7 @@ public sealed class FanZoneController(PostService posts, RoomService rooms, Bloc
     public async Task<IReadOnlyList<RoomView>> MyRooms(CancellationToken ct) => await rooms.MyRoomsAsync((await users.RequireAsync(ct)).Id, ct);
 }
 
-/// <summary>Match Insight (migration 022): fans' win picks, top predictors, head to head, form and buzz. Fan opinion, not odds.</summary>
+/// <summary>Match Insight (migration 022): fans' win picks, top predictors, head to head, form and buzz: football stats and fan opinion.</summary>
 [ApiController]
 [Route("api/v1/social")]
 public sealed class InsightController(InsightService insight, SocialUserService users) : ControllerBase
