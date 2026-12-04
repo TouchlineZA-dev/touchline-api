@@ -49,3 +49,18 @@ INSERT INTO app.users (id, email, username, auth_user_id, is_admin, favourite_cl
     (7002, 'bongani@example.invalid', 'bongani', '00000000-0000-4000-8000-0000000b0a61', false, 7002),
     (7003, 'chidi@example.invalid', 'chidi', '00000000-0000-4000-8000-00000000c41d', false, 7003)
 ON CONFLICT (id) DO NOTHING;
+
+-- Fan Zone test fans (docs/social/LOCAL_TESTING.md). created_at is reset on every run: the win-prediction split only
+-- counts picks from accounts at least 24 hours old, so ModMpho, FanThabo and PickFan01-12 are made 30 days old and
+-- NewLerato 1 hour old (re-run the seed to keep her "new" after a day).
+INSERT INTO app.users (id, email, username, auth_user_id, is_admin, favourite_club_id, created_at) VALUES
+    (7004, 'mpho@example.invalid', 'ModMpho', '00000000-0000-4000-8000-0000000a7001', true, 7001, now() - interval '30 days'),
+    (7005, 'thabo@example.invalid', 'FanThabo', '00000000-0000-4000-8000-0000000a7002', false, 7002, now() - interval '30 days'),
+    (7006, 'lerato@example.invalid', 'NewLerato', '00000000-0000-4000-8000-0000000a7003', false, 7003, now() - interval '1 hour')
+ON CONFLICT (id) DO UPDATE SET created_at = EXCLUDED.created_at;
+
+INSERT INTO app.users (id, email, username, auth_user_id, is_admin, favourite_club_id, created_at)
+SELECT 7100 + n, format('pickfan%s@example.invalid', lpad(n::text, 2, '0')), format('PickFan%s', lpad(n::text, 2, '0')),
+       format('00000000-0000-4000-8000-0000000a71%s', lpad(n::text, 2, '0'))::uuid, false, 7001 + (n % 4), now() - interval '30 days'
+FROM generate_series(1, 12) AS n
+ON CONFLICT (id) DO UPDATE SET created_at = EXCLUDED.created_at;
