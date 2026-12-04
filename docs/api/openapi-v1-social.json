@@ -3292,6 +3292,828 @@
         }
       }
     },
+    "/api/v1/social/fixtures/{fixtureId}/pick/halftime": {
+      "put": {
+        "tags": [
+          "HalftimeAwards"
+        ],
+        "parameters": [
+          {
+            "name": "fixtureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (code: call_locked, call_exists, already_voted, edit_window_closed, room_closed, already_reported, no_change, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Human-readable explanation.",
+                  "code": "call_locked"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited). Wait and retry; Retry-After says how long.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Human-readable explanation.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/fixtures/{fixtureId}/motm": {
+      "get": {
+        "tags": [
+          "HalftimeAwards"
+        ],
+        "parameters": [
+          {
+            "name": "fixtureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotmView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotmView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotmView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "HalftimeAwards"
+        ],
+        "parameters": [
+          {
+            "name": "fixtureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwardVoteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwardVoteRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AwardVoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotmView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotmView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotmView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (code: call_locked, call_exists, already_voted, edit_window_closed, room_closed, already_reported, no_change, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Human-readable explanation.",
+                  "code": "call_locked"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited). Wait and retry; Retry-After says how long.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Human-readable explanation.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/gameweeks/{gameweekId}/motw": {
+      "get": {
+        "tags": [
+          "HalftimeAwards"
+        ],
+        "parameters": [
+          {
+            "name": "gameweekId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotwView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotwView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotwView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "HalftimeAwards"
+        ],
+        "parameters": [
+          {
+            "name": "gameweekId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwardVoteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwardVoteRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AwardVoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotwView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotwView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotwView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No usable token. code token_expired (retry: refresh): refresh the Supabase session and retry once. code token_missing or token_invalid (retry: sign_in): sign in again.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Session expired",
+                  "status": 401,
+                  "detail": "Human-readable explanation.",
+                  "code": "token_expired",
+                  "retry": "refresh"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (code: profile_required, account_suspended, account_deleted, not_author, not_a_member, not_moderator, muted: with message, strike and mutedUntil)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Human-readable explanation.",
+                  "code": "profile_required"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (code: call_locked, call_exists, already_voted, edit_window_closed, room_closed, already_reported, no_change, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Human-readable explanation.",
+                  "code": "call_locked"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited). Wait and retry; Retry-After says how long.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Too many requests",
+                  "status": 429,
+                  "detail": "Human-readable explanation.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/awards": {
+      "get": {
+        "tags": [
+          "HalftimeAwards"
+        ],
+        "parameters": [
+          {
+            "name": "season",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/HallOfFameView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HallOfFameView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HallOfFameView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social/fixtures/{fixtureId}/stats": {
+      "get": {
+        "tags": [
+          "HalftimeAwards"
+        ],
+        "parameters": [
+          {
+            "name": "fixtureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "last",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchStatsView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchStatsView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchStatsView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request can\u0027t be accepted (code: invalid_request, invalid_text, invalid_call, ...; \u0027errors\u0027 lists the problems). Language and link refusals (blocked_content, keep_it_clean, keep_it_clean_cooldown, link_not_allowed) also carry message, strike and mutedUntil (docs/api/errors.md).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "The request can\u0027t be accepted",
+                  "status": 400,
+                  "detail": "Human-readable explanation.",
+                  "code": "invalid_request"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (code: thread_not_found, post_not_found, call_not_found, room_not_found, fixture_not_found, ...)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Not found",
+                  "status": 404,
+                  "detail": "Human-readable explanation.",
+                  "code": "post_not_found"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or schema not available (code: database_unavailable, schema_not_ready)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110",
+                  "title": "Service unavailable",
+                  "status": 503,
+                  "detail": "Human-readable explanation.",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/social/health/live": {
       "get": {
         "tags": [
@@ -20171,6 +20993,276 @@
           }
         }
       },
+      "AwardCandidateView": {
+        "required": [
+          "playerId",
+          "name",
+          "imageUrl",
+          "teamId",
+          "teamName",
+          "jersey",
+          "starter",
+          "goals",
+          "assists",
+          "yellowCards",
+          "redCards",
+          "votes",
+          "pct"
+        ],
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "teamId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "teamName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "jersey": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "starter": {
+            "type": "boolean"
+          },
+          "goals": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "assists": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "yellowCards": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "redCards": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "votes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fixtureId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "AwardPlaceView": {
+        "required": [
+          "playerId",
+          "name",
+          "teamId",
+          "teamName",
+          "votes",
+          "pct"
+        ],
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "teamId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "teamName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "votes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fixtureId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "AwardResultView": {
+        "required": [
+          "winners",
+          "top3",
+          "closedAt",
+          "resultId"
+        ],
+        "type": "object",
+        "properties": {
+          "winners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AwardPlaceView"
+            }
+          },
+          "top3": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AwardPlaceView"
+            }
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resultId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "AwardTeamView": {
+        "required": [
+          "teamId",
+          "teamName",
+          "players"
+        ],
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "teamName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AwardCandidateView"
+            }
+          }
+        }
+      },
+      "AwardVoteRequest": {
+        "required": [
+          "playerId"
+        ],
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "BlockedFanView": {
         "required": [
           "userId",
@@ -21306,6 +22398,30 @@
           }
         }
       },
+      "FlowView": {
+        "required": [
+          "from",
+          "to",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "FormView": {
         "required": [
           "home",
@@ -21323,6 +22439,320 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "GoalBand": {
+        "required": [
+          "band",
+          "goals",
+          "pct"
+        ],
+        "type": "object",
+        "properties": {
+          "band": {
+            "type": "string"
+          },
+          "goals": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "HalftimeView": {
+        "required": [
+          "open",
+          "openedAt",
+          "closesAt",
+          "homeScore",
+          "awayScore",
+          "before",
+          "after",
+          "switched",
+          "switchedPct",
+          "flows",
+          "keyEvents",
+          "topReasons",
+          "switchersRightPct",
+          "stickersRightPct",
+          "snapshotId"
+        ],
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "homeScore": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "awayScore": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "before": {
+            "$ref": "#/components/schemas/SplitView"
+          },
+          "after": {
+            "$ref": "#/components/schemas/SplitView"
+          },
+          "switched": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "switchedPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "flows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowView"
+            }
+          },
+          "keyEvents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyEventView"
+            }
+          },
+          "topReasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwitchReasonView"
+            }
+          },
+          "switchersRightPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "stickersRightPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "snapshotId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "mySwitch": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MySwitchView"
+              }
+            ]
+          },
+          "canSwitch": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HallOfFameEntry": {
+        "required": [
+          "award",
+          "playerId",
+          "name",
+          "teamId",
+          "teamName",
+          "fixtureId",
+          "gameweekId",
+          "label",
+          "closedAt",
+          "shared"
+        ],
+        "type": "object",
+        "properties": {
+          "award": {
+            "type": "string"
+          },
+          "playerId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "teamId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "teamName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fixtureId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "gameweekId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shared": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HallOfFamePlayer": {
+        "required": [
+          "playerId",
+          "name",
+          "teamName",
+          "motm",
+          "motw"
+        ],
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "teamName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "motm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "motw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "HallOfFameView": {
+        "required": [
+          "seasonId",
+          "winners",
+          "players"
+        ],
+        "type": "object",
+        "properties": {
+          "seasonId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "winners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HallOfFameEntry"
+            }
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HallOfFamePlayer"
             }
           }
         }
@@ -21498,6 +22928,16 @@
               "string"
             ],
             "format": "int64"
+          },
+          "halftime": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HalftimeView"
+              }
+            ]
           }
         }
       },
@@ -21551,6 +22991,61 @@
         }
       },
       "JsonElement": {},
+      "KeyEventView": {
+        "required": [
+          "minute",
+          "extraMinute",
+          "kind",
+          "teamId",
+          "teamName",
+          "playerName"
+        ],
+        "type": "object",
+        "properties": {
+          "minute": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "extraMinute": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "teamId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "teamName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "playerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "LeaderboardRow": {
         "required": [
           "rank",
@@ -21684,6 +23179,54 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "MatchStatsView": {
+        "required": [
+          "fixtureId",
+          "last",
+          "home",
+          "away",
+          "headToHead",
+          "notes",
+          "info"
+        ],
+        "type": "object",
+        "properties": {
+          "fixtureId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "last": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "home": {
+            "$ref": "#/components/schemas/TeamStatsView"
+          },
+          "away": {
+            "$ref": "#/components/schemas/TeamStatsView"
+          },
+          "headToHead": {
+            "$ref": "#/components/schemas/TeamStats"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "info": {
+            "type": "string"
           }
         }
       },
@@ -21929,6 +23472,236 @@
           },
           "action": {
             "$ref": "#/components/schemas/ModActionView"
+          }
+        }
+      },
+      "MotmView": {
+        "required": [
+          "fixtureId",
+          "available",
+          "open",
+          "opensAt",
+          "closesAt",
+          "myVote",
+          "totalVotes",
+          "countedTotal",
+          "showResults",
+          "teams",
+          "result",
+          "info"
+        ],
+        "type": "object",
+        "properties": {
+          "fixtureId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "opensAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "closesAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "myVote": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "totalVotes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "countedTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "showResults": {
+            "type": "boolean"
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AwardTeamView"
+            }
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AwardResultView"
+              }
+            ]
+          },
+          "info": {
+            "type": "string"
+          }
+        }
+      },
+      "MotwView": {
+        "required": [
+          "gameweekId",
+          "gameweekName",
+          "number",
+          "available",
+          "open",
+          "opensAt",
+          "closesAt",
+          "myVote",
+          "totalVotes",
+          "countedTotal",
+          "showResults",
+          "candidates",
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "gameweekId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "gameweekName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "number": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "opensAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "closesAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "myVote": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "totalVotes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "countedTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "showResults": {
+            "type": "boolean"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AwardCandidateView"
+            }
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AwardResultView"
+              }
+            ]
+          }
+        }
+      },
+      "MySwitchView": {
+        "required": [
+          "from",
+          "to",
+          "postId",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "postId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -23480,6 +25253,79 @@
           }
         }
       },
+      "SplitView": {
+        "required": [
+          "home",
+          "draw",
+          "away",
+          "countedTotal",
+          "homePct",
+          "drawPct",
+          "awayPct"
+        ],
+        "type": "object",
+        "properties": {
+          "home": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "draw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "away": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "countedTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "homePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "drawPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "awayPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SquadCheckRequest": {
         "type": "object",
         "properties": {
@@ -23624,6 +25470,31 @@
           }
         }
       },
+      "StatValue": {
+        "required": [
+          "value",
+          "sample"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "sample": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SuspendRequest": {
         "required": [
           "suspended",
@@ -23636,6 +25507,299 @@
           },
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "SwitchReasonView": {
+        "required": [
+          "postId",
+          "from",
+          "to",
+          "body",
+          "upvotes",
+          "author"
+        ],
+        "type": "object",
+        "properties": {
+          "postId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "upvotes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "author": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AuthorView"
+              }
+            ]
+          }
+        }
+      },
+      "SwitchRequest": {
+        "required": [
+          "pick",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "pick": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SwitchResult": {
+        "required": [
+          "fixtureId",
+          "from",
+          "to",
+          "postId",
+          "insight"
+        ],
+        "type": "object",
+        "properties": {
+          "fixtureId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "postId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "insight": {
+            "$ref": "#/components/schemas/InsightView"
+          }
+        }
+      },
+      "TeamStats": {
+        "required": [
+          "matches",
+          "avgGoalsFor",
+          "avgGoalsAgainst",
+          "bttsPct",
+          "over15Pct",
+          "over25Pct",
+          "over35Pct",
+          "cleanSheetPct",
+          "failedToScorePct",
+          "firstHalfGoalsPct",
+          "goalsByBand",
+          "goalsByBandSample",
+          "avgCards",
+          "matchesWithoutEvents"
+        ],
+        "type": "object",
+        "properties": {
+          "matches": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "avgGoalsFor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatValue"
+              }
+            ]
+          },
+          "avgGoalsAgainst": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatValue"
+              }
+            ]
+          },
+          "bttsPct": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatValue"
+              }
+            ]
+          },
+          "over15Pct": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatValue"
+              }
+            ]
+          },
+          "over25Pct": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatValue"
+              }
+            ]
+          },
+          "over35Pct": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatValue"
+              }
+            ]
+          },
+          "cleanSheetPct": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatValue"
+              }
+            ]
+          },
+          "failedToScorePct": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatValue"
+              }
+            ]
+          },
+          "firstHalfGoalsPct": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatValue"
+              }
+            ]
+          },
+          "goalsByBand": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GoalBand"
+            }
+          },
+          "goalsByBandSample": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "avgCards": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatValue"
+              }
+            ]
+          },
+          "matchesWithoutEvents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "eventsMissing": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TeamStatsView": {
+        "required": [
+          "teamId",
+          "name",
+          "all",
+          "venue"
+        ],
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "all": {
+            "$ref": "#/components/schemas/TeamStats"
+          },
+          "venue": {
+            "$ref": "#/components/schemas/TeamStats"
           }
         }
       },
@@ -24157,6 +26321,9 @@
     },
     {
       "name": "Insight"
+    },
+    {
+      "name": "HalftimeAwards"
     },
     {
       "name": "Health"

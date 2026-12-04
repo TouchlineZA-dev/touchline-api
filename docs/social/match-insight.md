@@ -1,11 +1,11 @@
 # Match Insight
 
-Match Insight sits on every match page, next to the discussion. It shows what Touchline fans think will happen, plus
+Match Insight sits on every match page, next to the discussion; migration 023 adds the half-time switch, Touchline Man of the Match and Man of the Weekend, and a match stats panel (below). It shows what Touchline fans think will happen, plus
 plain football facts: head to head, recent form and how much fans are talking about the match. It's part of the social
 module, so it's off unless `Social__Enabled=true`, and it needs migration 022 (until then its routes answer 503
 `schema_not_ready`). Routes are in [endpoints.md](endpoints.md#match-insight-022).
 
-## Fan opinion, not odds
+## Football stats and fan opinion
 
 Match Insight presents **football stats and fan opinion**, nothing else.
 
@@ -87,6 +87,47 @@ label and the home/draw/away shares it gives a fixture (or none). The snapshot a
 record scores every source. Adding a source is one class and one DI registration in `SocialModule.cs`, and a broken source
 never blocks a snapshot (it's just missing from it). The current sources are fan picks (`fans`), top predictors
 (`callers`) and the stats estimate (`stats`). There is no model behind any of them.
+
+## Half-time switch
+
+At half-time (state 3) fans who picked before kickoff can switch, **once**, to a different pick, with a reason of 10–280
+characters (`PUT /fixtures/{id}/pick/halftime`). The reason is text, so the language and link policy applies and muted fans
+can't switch. A switch is a signed `pick_switch` record, and it posts "Switched Pirates → Chiefs: <reason>" into the match
+thread as a `switch` post that fans can upvote (it can't be edited or removed).
+
+- **The window** opens when the API first sees the fixture at half-time (`social.match_moments`) and closes when the second
+  half starts or `Social__HalftimeWindowMinutes` (25) later, whichever is first.
+- **Counting:** a switch counts when the fan's pre-match pick counted (the same account-age guard).
+- **The insight's `halftime`:** the half-time score, the goals and red cards so far (minute, team, player, from match
+  events), the counted split before and after, how many fans switched (and the %), the flows (home → draw and so on) and the
+  three most upvoted switch reasons.
+- **The snapshot:** when the window closes, all of that is frozen into a signed `halftime_snapshot`, served from then on.
+- **After full time:** "Switchers right X% · Stickers right Y%": of the counted fans who switched, how many ended on the
+  right pick; of those who stuck, how many were right all along.
+- **Track record:** the split after switching is scored as one more source, `halftimeFans`.
+
+## Touchline Man of the Match and Man of the Weekend
+
+- **Man of the Match** opens at full time (5, 7 or 8) and closes `Social__MotmHours` (24) later. The candidates are the
+  players who played: the starting XI plus substitutes who came on (from substitution events). Without lineups there's no
+  vote (`motm_unavailable`). Each player shows a stat line from match events: goals, assists (where goal events name one)
+  and cards. Fans vote (signed `motm_vote`, changeable until it closes, the latest counts, the account-age guard applies);
+  the percentages show after you vote or once it closes. The result (signed `motm_result`) has the winner(s), a tie shared,
+  and the top 3.
+- **Man of the Weekend** is per gameweek: the candidates are that round's Man of the Match winners. It opens when every
+  fixture in the round has a closed result, or `Social__MotwMaxWaitHours` (72) after the round's last full time, and closes
+  `Social__MotwHours` (48) later. Votes and the result follow the Man of the Match pattern (`motw_vote`, `motw_result`).
+- **Hall of fame:** `GET /awards?season=` lists every winner and counts per player.
+
+## Match stats panel
+
+`GET /fixtures/{id}/stats?last=10` gives plain football stats for each team over its last N finished matches (all venues)
+and at this venue only (home for the home team, away for the away team), plus their head-to-head meetings: matches used,
+average goals for and against, both teams scoring %, over 1.5 / 2.5 / 3.5 goals %, clean sheet %, failed to score %,
+first-half goals %, goals by 15-minute band and average cards. Every metric carries its sample size. Finished means state 5
+with both scores, judged like Calls (awarded, void and not-played results are left out). Goal times and cards come from
+match events: matches without events are left out of those metrics (and say so in `notes`); with none, those metrics are
+omitted. The panel is cached for 5 minutes. It carries the information line above, like every stats area.
 
 ## Future: our own AI models
 
