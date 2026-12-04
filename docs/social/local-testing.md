@@ -10,6 +10,9 @@ Everything here is local and throwaway:
 
 Never commit `.env`. Never paste its contents anywhere. Never point these scripts at a real database.
 
+To play a whole match through Fan Zone on the web app and a phone without signing in (test fans, the match simulator
+and the apps' development-only fan switcher), see [LOCAL_TESTING.md](LOCAL_TESTING.md).
+
 Run the commands from the repo root. On Windows, use **Git Bash**: the scripts are bash and use `openssl`, which Git Bash includes.
 
 ## 1. Prerequisites
@@ -84,7 +87,7 @@ The seed data:
 | Finished yesterday, 2-1 | `7003` |
 | Kicks off tomorrow | `7004` |
 | Teams / players | `7001`–`7004` / `7001`–`7002` |
-| Fans | `alice` (moderator), `bongani`, `chidi` |
+| Fans | `alice` (moderator), `bongani`, `chidi`; for Fan Zone testing `ModMpho` (moderator), `FanThabo`, `NewLerato` (account under 24 hours) and `PickFan01`–`12` ([LOCAL_TESTING.md](LOCAL_TESTING.md)) |
 
 Other commands:
 
