@@ -41,8 +41,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CONTAINER="${LOCAL_DB_CONTAINER:-touchline-social-local}"
 API="${SOCIAL_API_URL:-http://localhost:5147}"
 API="${API%/}"
-STATE="$(git -C "$ROOT" rev-parse --git-path social-sim 2>/dev/null || echo "$ROOT/.social-sim")"
-[[ "$STATE" = /* || "$STATE" =~ ^[A-Za-z]: ]] || STATE="$ROOT/$STATE"
+# Inside .git, so it's never committed. (cd, not git -C: MSYS_NO_PATHCONV stops Git Bash translating the path for git.)
+GIT_DIR_ABS="$(cd "$ROOT" && git rev-parse --absolute-git-dir 2>/dev/null || true)"
+[[ -n "$GIT_DIR_ABS" ]] || { echo "simulate-match: run it from a touchline-api checkout" >&2; exit 1; }
+STATE="$GIT_DIR_ABS/social-sim"
 
 die() { echo "simulate-match: $*" >&2; exit 1; }
 usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 1; }
