@@ -242,6 +242,7 @@ public sealed class AdminController(
     GameweekService gameweeks,
     PointsService points,
     PricingService pricing,
+    ValuationService valuation,
     AvailabilityService availability,
     FootballService football,
     TimeProvider time)
@@ -434,6 +435,26 @@ public sealed class AdminController(
     {
         await RequireAdminAsync(ct);
         return Ok(await pricing.ApplyMinimumPriceAsync(request, ct));
+    }
+
+    /// <summary>Dry run of the R100m PVI valuation engine and 5,000-squad affordability simulation. Saves nothing.</summary>
+    [HttpPost("prices/valuation/preview")]
+    public async Task<IActionResult> PreviewValuation([FromQuery] int? seasonId, CancellationToken ct)
+    {
+        await RequireAdminAsync(ct);
+        var sid = seasonId ?? (await football.GetCurrentPslSeasonAsync(ct))?.Id
+            ?? throw new NotFoundException("No current PSL season is flagged is_current in football.seasons.");
+        return Ok(await valuation.PreviewAsync(sid, ct));
+    }
+
+    /// <summary>Publish and lock static initial prices for the season from the R100m PVI valuation engine.</summary>
+    [HttpPost("prices/valuation/publish")]
+    public async Task<IActionResult> PublishValuation([FromQuery] int? seasonId, CancellationToken ct)
+    {
+        await RequireAdminAsync(ct);
+        var sid = seasonId ?? (await football.GetCurrentPslSeasonAsync(ct))?.Id
+            ?? throw new NotFoundException("No current PSL season is flagged is_current in football.seasons.");
+        return Ok(await valuation.PublishAndLockAsync(sid, ct));
     }
 
     [HttpPut("players/{id:int}/price-override")]

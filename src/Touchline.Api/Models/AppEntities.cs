@@ -121,3 +121,27 @@ public class PlayerPriceChange
     public decimal NewPrice { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
+
+/// <summary>app.player_valuations: full TouchlineZA PVI breakdown and static lock state (migration 013).</summary>
+public class PlayerValuationRecord
+{
+    public int Id { get; set; }
+    public int PlayerId { get; set; }
+    public int SeasonId { get; set; }
+    public decimal FantasyPrice { get; set; }
+    public decimal BasePrice { get; set; }
+    public decimal PlayerValueIndex { get; set; }
+    public decimal ExpectedPoints { get; set; }
+    public decimal TeamImportanceScore { get; set; }
+    public decimal ConsistencyScore { get; set; }
+    public decimal RecentFormScore { get; set; }
+    public decimal MinutesProbability { get; set; }
+    public decimal PositionScarcityScore { get; set; }
+    public decimal? FormRating { get; set; }
+    public bool InsufficientData { get; set; }
+    public bool PriceLocked { get; set; }
+    public string ValuationVersion { get; set; } = "";
+    public DateTimeOffset LastValuationDate { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}

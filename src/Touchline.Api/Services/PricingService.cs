@@ -17,6 +17,7 @@ public sealed class PricingService(
     GameweekService gameweeks,
     FootballService football,
     AvailabilityService availability,
+    SchemaFeatures schema,
     IOptions<FantasyRules> options,
     TimeProvider time)
 {
@@ -121,6 +122,64 @@ public sealed class PricingService(
             CreatedByUserId = adminUserId,
         };
         db.PriceOverrides.Add(row);
+
+        // If prices are already published/locked, an authorized admin price override also updates
+        // the live locked price and records a price-change audit entry.
+        if (request.Price is { } newPrice)
+        {
+            var priceRow = await db.PlayerPrices.AsTracking()
+                .FirstOrDefaultAsync(x => x.PlayerId == playerId && x.SeasonId == request.SeasonId, ct);
+            var oldPrice = priceRow?.Price;
+
+            if (priceRow is not null)
+            {
+                priceRow.Price = newPrice;
+            }
+            else
+            {
+                db.PlayerPrices.Add(new PlayerPrice
+                {
+                    PlayerId = playerId,
+                    SeasonId = request.SeasonId,
+                    Price = newPrice,
+                });
+            }
+
+            if (await schema.HasTableAsync("app", "player_valuations", ct))
+            {
+                var valRow = await db.PlayerValuations.AsTracking()
+                    .FirstOrDefaultAsync(x => x.PlayerId == playerId && x.SeasonId == request.SeasonId, ct);
+                if (valRow is not null)
+                {
+                    oldPrice ??= valRow.FantasyPrice;
+                    valRow.FantasyPrice = newPrice;
+                    valRow.PriceLocked = true;
+                    valRow.LastValuationDate = time.GetUtcNow();
+                }
+            }
+
+            if (oldPrice is { } prev && prev != newPrice)
+            {
+                var gwId = await db.Gameweeks
+                    .Where(g => g.SeasonId == request.SeasonId)
+                    .OrderBy(g => g.StartDate)
+                    .ThenBy(g => g.Id)
+                    .Select(g => (int?)g.Id)
+                    .FirstOrDefaultAsync(ct);
+                if (gwId is { } gid)
+                {
+                    db.PlayerPriceChanges.Add(new PlayerPriceChange
+                    {
+                        PlayerId = playerId,
+                        SeasonId = request.SeasonId,
+                        GameweekId = gid,
+                        OldPrice = prev,
+                        NewPrice = newPrice,
+                    });
+                }
+            }
+        }
+
         await db.SaveChangesAsync(ct);
         return row;
     }
@@ -155,6 +214,14 @@ public sealed class PricingService(
         var now = time.GetUtcNow();
         var window = await db.TransferWindows.AsTracking().FirstOrDefaultAsync(w => w.Id == windowId, ct)
             ?? throw new NotFoundException($"Transfer window {windowId} doesn't exist.");
+
+        if (await schema.HasTableAsync("app", "player_valuations", ct)
+            && await db.PlayerValuations.AnyAsync(v => v.SeasonId == window.SeasonId && v.PriceLocked, ct))
+        {
+            throw new ConflictException(
+                "Initial player prices are locked for this season and remain static. Use PUT /api/v1/admin/players/{id}/price-override to correct an individual price.",
+                "Prices locked");
+        }
 
         var calendar = await gameweeks.GetCalendarAsync(window.SeasonId, ct);
         var first = calendar.Gameweeks.FirstOrDefault();

@@ -39,6 +39,7 @@ public class TouchlineDbContext(DbContextOptions<TouchlineDbContext> options) : 
     public DbSet<LeaderboardEntry> Leaderboards => Set<LeaderboardEntry>();
     public DbSet<PlayerPrice> PlayerPrices => Set<PlayerPrice>();
     public DbSet<PlayerPriceChange> PlayerPriceChanges => Set<PlayerPriceChange>();
+    public DbSet<PlayerValuationRecord> PlayerValuations => Set<PlayerValuationRecord>();
 
     // app, added by docs/migrations/003 (read/write)
     public DbSet<FantasyGameweekEntry> GameweekEntries => Set<FantasyGameweekEntry>();
@@ -81,6 +82,7 @@ public class TouchlineDbContext(DbContextOptions<TouchlineDbContext> options) : 
         b.Entity<LeaderboardEntry>().ToTable("leaderboards", "app");
         b.Entity<PlayerPrice>().ToTable("player_prices", "app");
         b.Entity<PlayerPriceChange>().ToTable("player_price_changes", "app");
+        b.Entity<PlayerValuationRecord>().ToTable("player_valuations", "app");
         b.Entity<FantasyGameweekEntry>().ToTable("fantasy_gameweek_entries", "app");
         b.Entity<FantasyTransfer>().ToTable("fantasy_transfers", "app");
         b.Entity<FantasyChipUsage>().ToTable("fantasy_chip_usage", "app");
@@ -108,7 +110,16 @@ public class TouchlineDbContext(DbContextOptions<TouchlineDbContext> options) : 
         b.Entity<AdCampaign>().Property(x => x.CpmRate).HasPrecision(12, 4);
         b.Entity<AdCampaign>().Property(x => x.CpcRate).HasPrecision(12, 4);
         b.Entity<AdCampaign>().Property(x => x.BudgetAmount).HasPrecision(12, 2);
-
+        b.Entity<PlayerValuationRecord>().Property(x => x.FantasyPrice).HasPrecision(5, 1);
+        b.Entity<PlayerValuationRecord>().Property(x => x.BasePrice).HasPrecision(5, 1);
+        b.Entity<PlayerValuationRecord>().Property(x => x.PlayerValueIndex).HasPrecision(6, 2);
+        b.Entity<PlayerValuationRecord>().Property(x => x.ExpectedPoints).HasPrecision(7, 2);
+        b.Entity<PlayerValuationRecord>().Property(x => x.TeamImportanceScore).HasPrecision(5, 2);
+        b.Entity<PlayerValuationRecord>().Property(x => x.ConsistencyScore).HasPrecision(5, 2);
+        b.Entity<PlayerValuationRecord>().Property(x => x.RecentFormScore).HasPrecision(5, 2);
+        b.Entity<PlayerValuationRecord>().Property(x => x.MinutesProbability).HasPrecision(5, 2);
+        b.Entity<PlayerValuationRecord>().Property(x => x.PositionScarcityScore).HasPrecision(5, 2);
+        b.Entity<PlayerValuationRecord>().Property(x => x.FormRating).HasPrecision(4, 2);
 
         // joined_at defaults to now() in the database, like created_at.
         b.Entity<LeagueMember>().Property(x => x.JoinedAt).HasDefaultValueSql("now()").ValueGeneratedOnAdd();

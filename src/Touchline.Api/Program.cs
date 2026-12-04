@@ -95,6 +95,7 @@ builder.Services.AddScoped<AdService>();
 builder.Services.Configure<DraftOptions>(builder.Configuration.GetSection(DraftOptions.SectionName));
 builder.Services.AddScoped<WizardService>();
 builder.Services.AddScoped<PricingService>();
+builder.Services.AddScoped<ValuationService>();
 builder.Services.AddScoped<AdminService>();
 
 // Users
