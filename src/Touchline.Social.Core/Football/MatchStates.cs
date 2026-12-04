@@ -66,6 +66,9 @@ public static class MatchStates
 
     public static bool IsNotStarted(short? stateId) => stateId is null || NotStartedStates.Contains(stateId.Value);
 
+    /// <summary>Finished with a result: full time, after extra time or after penalties (Man of the Match opens).</summary>
+    public static bool IsFinished(short? stateId) => stateId is FullTime or AfterExtraTime or AfterPenalties;
+
     public static MatchState For(short? stateId)
     {
         if (stateId is null) return new MatchState(null, "NONE", MatchStatus.Scheduled, false, false, false);

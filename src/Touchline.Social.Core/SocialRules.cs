@@ -53,4 +53,20 @@ public sealed class SocialRules
 
     /// <summary>How long a fixture's public insight is cached.</summary>
     public int InsightCacheSeconds { get; set; } = 30;
+
+    // Half-time switch and awards (migration 023)
+    /// <summary>The half-time switch window closes this long after half-time was first seen, if the second half hasn't started.</summary>
+    public int HalftimeWindowMinutes { get; set; } = 25;
+
+    /// <summary>Man of the Match voting stays open this long after full time.</summary>
+    public int MotmHours { get; set; } = 24;
+
+    /// <summary>Man of the Weekend opens at the latest this long after the round's last full time.</summary>
+    public int MotwMaxWaitHours { get; set; } = 72;
+
+    /// <summary>Man of the Weekend voting stays open this long.</summary>
+    public int MotwHours { get; set; } = 48;
+
+    /// <summary>How long the match stats panel is cached.</summary>
+    public int StatsCacheMinutes { get; set; } = 5;
 }

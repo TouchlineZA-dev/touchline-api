@@ -64,6 +64,7 @@ public sealed class SocialSchemaTests
     [SkippableTheory]
     [InlineData("social_schema_test.sql")]
     [InlineData("fan_zone_schema_test.sql")]   // 022
+    [InlineData("halftime_awards_schema_test.sql")]   // 023
     public async Task Social_sql_behaviour_checks_pass(string file)
     {
         var db = await TestDatabase.CreateAsync(await ServerOrSkip(), "social_sql");

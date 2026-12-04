@@ -18,7 +18,7 @@ public static class Outcomes
 
 /// <summary>
 /// How likely each outcome is according to one source, as shares that add up to 1. Fan picks, top predictors and the
-/// stats estimate all produce shares; none of them are bookmaker odds.
+/// stats estimate all produce shares: fan opinion and football stats.
 /// </summary>
 public sealed record Shares(decimal Home, decimal Draw, decimal Away)
 {
@@ -128,7 +128,7 @@ public static class TierWeights
 
 /// <summary>
 /// A simple, explainable estimate from the football data only: recent form, head to head and home advantage. It is a
-/// rule of thumb, not a trained model, and it's shown as one source among others, never as odds.
+/// rule of thumb, not a trained model, and it's shown as one source among others.
 /// </summary>
 public static class StatsEstimate
 {

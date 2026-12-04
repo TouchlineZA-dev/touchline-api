@@ -35,6 +35,12 @@ public static class Chains
 
     /// <summary>A fixture's win-prediction picks and its kickoff snapshot (migration 022).</summary>
     public static string Picks(int fixtureId) => $"picks:{fixtureId}";
+
+    /// <summary>A fixture's Man of the Match votes and result (023).</summary>
+    public static string Awards(int fixtureId) => $"awards:{fixtureId}";
+
+    /// <summary>A gameweek's Man of the Weekend votes and result (023).</summary>
+    public static string Motw(int gameweekId) => $"motw:{gameweekId}";
 }
 
 /// <summary>The record_type values in social.ledger.</summary>
@@ -51,9 +57,19 @@ public static class RecordTypes
     public const string AuthorRemove = "author_remove";
     public const string MatchPick = "match_pick";
     public const string PickSnapshot = "pick_snapshot";
+    public const string PickSwitch = "pick_switch";
+    public const string HalftimeSnapshot = "halftime_snapshot";
+    public const string MotmVote = "motm_vote";
+    public const string MotmResult = "motm_result";
+    public const string MotwVote = "motw_vote";
+    public const string MotwResult = "motw_result";
+
+    /// <summary>The record types migration 023 adds.</summary>
+    public static readonly IReadOnlySet<string> HalftimeAwards = new HashSet<string> { PickSwitch, HalftimeSnapshot, MotmVote, MotmResult, MotwVote, MotwResult };
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>
     {
         Thread, Post, PostRevision, Call, CallVote, RoomMessage, ModAction, CallResolution, AuthorRemove, MatchPick, PickSnapshot,
+        PickSwitch, HalftimeSnapshot, MotmVote, MotmResult, MotwVote, MotwResult,
     };
 }

@@ -138,4 +138,67 @@ public static class Records
             .Add("counted_total", countedTotal)
             .Add("sources", sources)
             .Add("taken_at", takenAt);
+
+    /// <summary>A fan's one half-time switch from their pre-match pick, with the reason and the switch post it made (023).</summary>
+    public static CanonicalRecord PickSwitch(long id, int fixtureId, int userId, string fromPick, string toPick, string reason, long postId, DateTimeOffset createdAt) =>
+        new CanonicalRecord(RecordTypes.PickSwitch)
+            .Add("id", id)
+            .Add("fixture_id", fixtureId)
+            .Add("user_id", userId)
+            .Add("from_pick", fromPick)
+            .Add("to_pick", toPick)
+            .Add("reason", reason)
+            .Add("post_id", postId)
+            .Add("created_at", createdAt);
+
+    /// <summary>The half-time picture frozen when the switch window closes; detail is canonical JSON, signed as stored (023).</summary>
+    public static CanonicalRecord HalftimeSnapshot(long id, int fixtureId, int? homeScore, int? awayScore, int countedTotal, int switched, string detail,
+        DateTimeOffset takenAt) =>
+        new CanonicalRecord(RecordTypes.HalftimeSnapshot)
+            .Add("id", id)
+            .Add("fixture_id", fixtureId)
+            .Add("home_score", homeScore)
+            .Add("away_score", awayScore)
+            .Add("counted_total", countedTotal)
+            .Add("switched", switched)
+            .Add("detail", detail)
+            .Add("taken_at", takenAt);
+
+    /// <summary>A Man of the Match vote (the Sportmonks player id); the latest per fan counts (023).</summary>
+    public static CanonicalRecord MotmVote(long id, int fixtureId, int userId, long playerId, DateTimeOffset createdAt) =>
+        new CanonicalRecord(RecordTypes.MotmVote)
+            .Add("id", id)
+            .Add("fixture_id", fixtureId)
+            .Add("user_id", userId)
+            .Add("player_id", playerId)
+            .Add("created_at", createdAt);
+
+    /// <summary>The closed Man of the Match result: vote totals and detail (winners, ties shared, and the top 3) as canonical JSON (023).</summary>
+    public static CanonicalRecord MotmResult(long id, int fixtureId, int totalVotes, int countedTotal, string detail, DateTimeOffset closedAt) =>
+        new CanonicalRecord(RecordTypes.MotmResult)
+            .Add("id", id)
+            .Add("fixture_id", fixtureId)
+            .Add("total_votes", totalVotes)
+            .Add("counted_total", countedTotal)
+            .Add("detail", detail)
+            .Add("closed_at", closedAt);
+
+    /// <summary>A Man of the Weekend vote for a gameweek (023).</summary>
+    public static CanonicalRecord MotwVote(long id, int gameweekId, int userId, long playerId, DateTimeOffset createdAt) =>
+        new CanonicalRecord(RecordTypes.MotwVote)
+            .Add("id", id)
+            .Add("gameweek_id", gameweekId)
+            .Add("user_id", userId)
+            .Add("player_id", playerId)
+            .Add("created_at", createdAt);
+
+    /// <summary>The closed Man of the Weekend result (023).</summary>
+    public static CanonicalRecord MotwResult(long id, int gameweekId, int totalVotes, int countedTotal, string detail, DateTimeOffset closedAt) =>
+        new CanonicalRecord(RecordTypes.MotwResult)
+            .Add("id", id)
+            .Add("gameweek_id", gameweekId)
+            .Add("total_votes", totalVotes)
+            .Add("counted_total", countedTotal)
+            .Add("detail", detail)
+            .Add("closed_at", closedAt);
 }
