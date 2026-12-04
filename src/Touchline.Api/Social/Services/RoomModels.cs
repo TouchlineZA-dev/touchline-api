@@ -5,7 +5,11 @@ namespace Touchline.Api.Social.Services;
 /// (read-only); OpensAt/ClosesAt say when chat runs. A hidden room keeps its id; its name is withheld.
 /// </summary>
 public sealed record RoomView(long Id, int FixtureId, string Kind, string? Name, bool IsOwner, bool IsMember, string? InviteCode, string Phase,
-    DateTimeOffset? Kickoff, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, string? HomeTeam, string? AwayTeam, ScoreView Score, bool IsHidden);
+    DateTimeOffset? Kickoff, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, string? HomeTeam, string? AwayTeam, ScoreView Score, bool IsHidden)
+{
+    /// <summary>When the owner closed this private room (022): read-only from then on, phase "closed".</summary>
+    public DateTimeOffset? ClosedAt { get; init; }
+}
 
 public sealed record ScoreView(short? Home, short? Away, short? StateId);
 
@@ -14,7 +18,22 @@ public sealed record MessageView(long Id, long RoomId, string? Body, AuthorView?
 {
     /// <summary>The background verifier checked this record: true, false (failed and hidden), or null (not checked yet).</summary>
     public bool? Verified { get; init; }
+
+    /// <summary>
+    /// The author removed it (a signed author_remove record). Body is null for everyone, moderators included; the row,
+    /// its hash and its ledger entry stay, so it can still be verified. Apps show "Removed by the author".
+    /// </summary>
+    public bool Removed { get; init; }
+
+    /// <summary>
+    /// The caller has blocked this author. The content is still returned, so the app can collapse it ("Hidden: you blocked
+    /// this fan") with a show option. Only the blocker ever sees this flag.
+    /// </summary>
+    public bool BlockedAuthor { get; init; }
 }
+
+/// <summary>A current member of a private room.</summary>
+public sealed record RoomMemberView(int UserId, string Username, bool IsOwner, DateTimeOffset JoinedAt);
 
 /// <summary>The "room_hidden" event: a moderator closed the room; leave it.</summary>
 public sealed record RoomHiddenEvent(long RoomId);
@@ -34,3 +53,9 @@ public sealed record FeedEvent(long RoomId, FeedItemView Item, ScoreView Score);
 
 /// <summary>The "message_hidden" event (Sprint 7): a moderator hid a message; remove it from the screen.</summary>
 public sealed record MessageHiddenEvent(long RoomId, long MessageId);
+
+/// <summary>The "message_removed" event (022): the author removed a message; show "Removed by the author". Never carries the text.</summary>
+public sealed record MessageRemovedEvent(long RoomId, long MessageId);
+
+/// <summary>The "room_updated" event (022): the owner renamed or closed a private room.</summary>
+public sealed record RoomUpdatedEvent(long RoomId, string? Name, bool Closed);

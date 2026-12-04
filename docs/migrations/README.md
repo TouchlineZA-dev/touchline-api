@@ -22,6 +22,9 @@ These SQL files create and change the `app` tables that touchline-api owns. They
 | `018_social_reveal_reporter.sql` | Social module: the signed `reveal_reporter` moderator action (**pending**) |
 | `019_social_hardening.sql` | Social module: hardening after the 2026-11-28 review (lock rules, signed Call resolutions, verifier tables) (**pending**) |
 | `020_social_language_terms.sql` | Social module: language terms, link rules and language events (**pending**; the term import runs after it) |
+| `021_player_valuation_engine.sql` | Fantasy: the player valuation engine and locked prices |
+| `022_social_fan_zone.sql` | Social module, Fan Zone: author removals, private room management, blocks, reply markers, match picks and kickoff snapshots (**pending**, after 021) |
+| `023_social_halftime_awards.sql` | Social module: half-time switch and snapshots, Man of the Match, Man of the Weekend; read grants on lineups, match events and gameweeks (**pending**, after 022) |
 
 touchline-sync keeps the same SQL as Flyway versions, so a Flyway run there is a no-op for anything already applied here:
 
@@ -43,6 +46,9 @@ touchline-sync keeps the same SQL as Flyway versions, so a Flyway run there is a
 | 015 | V051 |
 | 016 | V052 |
 | 017–020 | V053–V056 (pending: the next free versions after the existing ones, in order) |
+| 021 | V057 |
+| 022 | V058 (pending; or the next free version after 021's) |
+| 023 | V059 (pending; or the next free version after 022's) |
 
 `016_advertising_platform.sql` is currently present in touchline-api only. Mirror it unchanged to touchline-sync as V052 before applying that repository's Flyway migration or enabling ads in production.
 
@@ -80,3 +86,23 @@ anywhere yet.** The API runs fine without them while `Social__Enabled` is false 
 
    It prints counts only, never terms. The term sheet is never committed (`.gitignore` covers `*.xlsx`, `*.csv` exports of
    it). Until it runs, nothing is blocked by language or links.
+
+## Social migration 022 (pending, for Phatu)
+
+`022_social_fan_zone.sql` comes **after 021** (021 is the fantasy valuation migration, not social). Apply it after 017–020
+with an owner account; it's safe to rerun. It adds append-only tables with the same triggers as 017–020 (no UPDATE, DELETE
+or TRUNCATE for any role, signed rows tied to the ledger), two views, `social.rooms.closed_at`, and grants
+`social_api_user` SELECT/INSERT on the new tables, UPDATE on `social.rooms (name, invite_code, closed_at)` (the room guard
+allows only a private, open room's owner changes) and SELECT on `app.users.created_at`. Nothing is deleted or rewritten:
+"remove" is a new signed `author_remove` record. Until 022 is live the new routes answer 503 `schema_not_ready` and
+everything else works as before. Its SQL behaviour checks are `tests/db/social/fan_zone_schema_test.sql`.
+
+## Social migration 023 (pending, for Phatu)
+
+`023_social_halftime_awards.sql` comes **after 022**. Apply it with an owner account; it's safe to rerun. It adds append-only
+tables for half-time moments, switches and snapshots, Man of the Match and Man of the Weekend votes and results (the same
+triggers: no UPDATE, DELETE or TRUNCATE for any role; signed rows tied to the ledger), allows the `switch` post kind and six
+new ledger record types, and grants `social_api_user` SELECT on `football.player_lineups`, `football.match_events`,
+`football.players`, `app.gameweeks` and `app.fixture_gameweek_assignments` (with read policies in case row-level security
+is on). Until 023 is live the new routes answer 503 `schema_not_ready` and the insight has no half-time section. Its SQL
+behaviour checks are `tests/db/social/halftime_awards_schema_test.sql`.

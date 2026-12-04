@@ -37,6 +37,7 @@ public sealed class SocialApiFactory(string connectionString, TestTokens tokens,
         builder.UseSetting("ConnectionStrings:Touchline", touchlineConnectionString ?? NoTouchlineDatabase);
         builder.UseSetting("Supabase:Url", TestTokens.ProjectUrl);
         builder.UseSetting("Supabase:JwtSecret", "");
+        builder.UseSetting("Social:Insight:SnapshotEnabled", "false"); // tests take snapshots explicitly
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>()) builder.UseSetting(key, value);
 
         builder.ConfigureTestServices(s =>

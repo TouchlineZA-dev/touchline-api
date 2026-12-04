@@ -131,6 +131,8 @@ problems also carry `errors` (a list of messages). Hub errors (`/hubs/live`) use
 | `invalid_reaction` | 400 | Not one of the reaction keys (hub) |
 | `invalid_target` | 400 | `targetType` isn't thread, post, room_message or room |
 | `invalid_record_type` | 400 | Verification `type` isn't a record type |
+| `cannot_block_self` | 400 | You can't block yourself (022) |
+| `invalid_player` | 400 | That player isn't up for this award (didn't play, or not a Man of the Match winner in the round) (023) |
 | `invalid_chain` | 400 | Not a chain name (`threads`, `mod`, `thread:{id}`, `room:{id}`) |
 | `own_call` | 400 | You can't vote on your own Call |
 | `request_too_large` | 413 | Body over 64 KB |
@@ -187,6 +189,8 @@ reasons. The checks run in this order across all the request's fields: hate, the
 | `team_not_found` | 404 | No such team |
 | `player_not_found` | 404 | No such player |
 | `user_not_found` | 404 | No such user |
+| `message_not_found` | 404 | No such message in that room (022) |
+| `gameweek_not_found` | 404 | No such gameweek (023) |
 | `target_not_found` | 404 | The reported or moderated item doesn't exist |
 | `report_not_found` | 404 | No such report |
 | `record_not_found` | 404 | No such record (or it has no ledger entry) |
@@ -197,8 +201,9 @@ reasons. The checks run in this order across all the request's fields: hate, the
 
 | Code | Status | Meaning |
 |---|---|---|
-| `not_author` | 403 | Only the author can edit a post |
-| `not_a_member` | 403 | A private room you haven't joined (also for verifying its chain or messages) |
+| `not_author` | 403 | Only the author can edit or remove a post or room message |
+| `not_a_member` | 403 | A private room you haven't joined (also for verifying its chain or messages), or leaving one you're not in |
+| `not_owner` | 403 | Only a private room's owner can rename it, reset its code or close it (022) |
 | `edit_window_closed` | 409 | Posts can be edited for 15 minutes after posting |
 | `not_editable` | 409 | A Call's post can never be edited |
 | `not_votable` | 409 | Calls take agree/disagree votes, not upvotes |
@@ -208,17 +213,33 @@ reasons. The checks run in this order across all the request's fields: hate, the
 | `call_locked` | 409 | The match has kicked off: no new Calls or votes |
 | `call_exists` | 409 | You already made this kind of Call on this match |
 | `already_voted` | 409 | You already voted on this Call (votes can't change) |
-| `no_kickoff_time` | 409 | The fixture has no kickoff time yet, so it can't take Calls |
-| `room_closed` | 409 | Chat isn't open (too early, or after the match): read-only |
+| `no_kickoff_time` | 409 | The fixture has no kickoff time yet, so it can't take Calls or picks |
+| `room_closed` | 409 | Chat isn't open (too early, or after the match), or the owner closed the private room: read-only |
 | `room_hidden` | 409 | A moderator closed the room (also refuses hub JoinRoom) |
 | `room_limit_reached` | 409 | At most 3 private rooms per fan per match |
 | `already_reported` | 409 | You already reported this item |
 | `report_resolved` | 409 | The report was already resolved |
 | `no_change` | 409 | Hiding something already hidden, or unhiding something visible |
+| `post_removed` | 409 | The author removed this post: it can't be edited, voted on, replied to or removed again (022) |
+| `message_removed` | 409 | You already removed this room message (022) |
+| `not_removable` | 409 | A Call can't be removed or withdrawn (022) |
+| `public_room` | 409 | A match's public room can't be renamed, re-coded, closed or left, and has no member list (022) |
+| `owner_cannot_leave` | 409 | The owner can't leave their own room; close it instead (022) |
+| `pick_locked` | 409 | Win-prediction picks lock at kickoff (022) |
+| `not_halftime` | 409 | The half-time switch window isn't open (before half-time, after the second half starts or the window's time is up) (023) |
+| `already_switched` | 409 | You've already switched your pick for this match: once per match (023) |
+| `no_prematch_pick` | 409 | Only fans who picked before kickoff can switch (023) |
+| `same_pick` | 409 | A switch must change the pick (023) |
+| `motm_not_open` | 409 | Man of the Match voting opens at full time (023) |
+| `motm_closed` | 409 | Man of the Match voting has closed (023) |
+| `motm_unavailable` | 409 | The match has no lineups, so there's no Man of the Match vote (023) |
+| `motw_not_open` | 409 | Man of the Weekend voting hasn't opened yet (023) |
+| `motw_closed` | 409 | Man of the Weekend voting has closed (023) |
+| `motw_unavailable` | 409 | The round has no Man of the Match winners to vote on (023) |
 
 ### Availability
 
 | Code | Status | Meaning |
 |---|---|---|
 | `database_unavailable` | 503 | The database can't be reached right now; retry shortly |
-| `schema_not_ready` | 503 | A feature needs a migration that isn't live yet (the club filter needs `app.users.favourite_club_id`; revealing a reporter needs migration 018; resolving Calls, and closing a report on an item that's already hidden, need migration 019) |
+| `schema_not_ready` | 503 | A feature needs a migration that isn't live yet (the club filter needs `app.users.favourite_club_id`; revealing a reporter needs migration 018; resolving Calls, and closing a report on an item that's already hidden, need migration 019; removing, private room management, blocking, replies to me and Match Insight need migration 022; the half-time switch, awards and match stats need migration 023) |

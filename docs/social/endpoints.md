@@ -27,7 +27,7 @@ Every route is rate-limited: 600 requests a minute per signed-in user, 300 a min
 
 | Route | Auth | Returns | Errors |
 |---|---|---|---|
-| `GET /api/v1/social/threads` | public | Threads, newest activity first. `?kind=match\|team\|player\|open&teamId=&playerId=&page=&pageSize=` | |
+| `GET /api/v1/social/threads` | public | Threads, newest activity first. `?kind=match\|team\|player\|open&teamId=&playerId=&q=&page=&pageSize=`. `q` searches titles, case-insensitive, at least 2 characters (022) | `invalid_request` (q too short or over 100 characters) |
 | `POST /api/v1/social/threads` | fan | 201 `{thread, firstPost}` from `{title, body}`. 3 per 10 minutes | `invalid_text`, `blocked_content`, `rate_limited` |
 | `GET /api/v1/social/threads/{id}` | public | The thread (a placeholder if hidden) | `thread_not_found` |
 | `GET /api/v1/social/fixtures/{fixtureId}/thread` | public | The match thread ("Home v Away"). A signed-in visit opens it on first use; anonymous visits only read it | `fixture_not_found`, `thread_not_found` (not opened yet, anonymous) |
@@ -39,12 +39,19 @@ Every route is rate-limited: 600 requests a minute per signed-in user, 300 a min
 | `PATCH /api/v1/social/posts/{id}` | fan | Edit your take `{body}` within 15 minutes; saved as a signed revision | `post_not_found`, `not_author`, `not_editable`, `post_hidden`, `edit_window_closed`, `invalid_text`, `blocked_content`, `rate_limited` |
 | `GET /api/v1/social/posts/{id}/replies` | public | Replies, oldest first. `?page=` | `post_not_found` |
 | `GET /api/v1/social/posts/{id}/revisions` | public | The original (revision 0) and every edit | `post_not_found` |
-| `PUT /api/v1/social/posts/{id}/vote` | fan | `{up: true\|false}` upvote or withdraw. 60 per minute | `post_not_found`, `post_hidden`, `not_votable`, `rate_limited` |
+| `PUT /api/v1/social/posts/{id}/vote` | fan | `{up: true\|false}` upvote or withdraw (takes and half-time switch posts). 60 per minute | `post_not_found`, `post_hidden`, `post_removed`, `not_votable`, `rate_limited` |
+| `DELETE /api/v1/social/posts/{id}` | fan | Remove your own take (022): a signed `author_remove` record; the post row and its hash stay. Returns the post as `removed` with no body. A Call can't be removed. 60 per minute | `post_not_found`, `not_author`, `not_removable`, `post_removed`, `schema_not_ready`, `rate_limited` |
 
 Each post has `author {userId, username}`, `createdAt`, `editedAt`, `revisionCount`,
 `integrity {contentHash, keyId, ledgerSeq}` for verification, and `verified` (true once the background verifier has
 checked it, false if it failed and was hidden, null before it's been checked). A post in a hidden thread is a
 placeholder like a hidden post (`isHidden`, no body, no author) for everyone but moderators.
+
+**Removed by the author (022):** `removed: true`, `body: null` for everyone (moderators included), `author` only for
+moderators; show "Removed by the author". Replies stay; a removed post can't be edited, voted on or replied to
+(`post_removed`), and its revisions come back without text. **Blocked authors:** posts, Calls and room messages from a fan
+you've blocked come back with `blockedAuthor: true` (text kept) only for you; collapse them as "Hidden: you blocked this
+fan" with a Show option.
 
 ## Live match rooms
 
@@ -57,6 +64,54 @@ placeholder like a hidden post (`isHidden`, no body, no author) for everyone but
 | `GET /api/v1/social/rooms/{id}/messages` | public | History, newest first, 50 at a time. `?before={id}` | `room_not_found`, `not_a_member` |
 | `POST /api/v1/social/rooms/{id}/messages` | fan | 201 message `{body}` (same as the hub's SendMessage). 5 per 10 seconds | `room_not_found`, `not_a_member`, `room_closed`, `room_hidden`, `invalid_text`, `blocked_content`, `rate_limited` |
 | `GET /api/v1/social/rooms/{id}/feed` | public | The match feed so far, oldest first | `room_not_found`, `not_a_member` |
+| `DELETE /api/v1/social/rooms/{roomId}/messages/{id}` | fan | Remove your own message (022): signed `author_remove`; the room gets `message_removed {roomId, messageId}` (no text) | `room_not_found`, `not_a_member`, `message_not_found`, `not_author`, `message_removed`, `schema_not_ready`, `rate_limited` |
+| `PATCH /api/v1/social/rooms/{id}` | fan (owner) | Rename your private room `{name}` (60 characters, language-filtered); the room gets `room_updated` | `room_not_found`, `not_owner`, `public_room`, `room_closed`, `room_hidden`, `invalid_text`, `blocked_content`, `keep_it_clean`, `muted`, `rate_limited` |
+| `POST /api/v1/social/rooms/{id}/invite-code` | fan (owner) | A new invite code; the old one stops working, members stay | `room_not_found`, `not_owner`, `public_room`, `room_closed`, `room_hidden`, `rate_limited` |
+| `POST /api/v1/social/rooms/{id}/close` | fan (owner) | Close the room for good: phase `closed`, readable, nothing more can be sent or changed; the room gets `room_updated {closed: true}` | `room_not_found`, `not_owner`, `public_room`, `room_closed`, `room_hidden`, `rate_limited` |
+| `POST /api/v1/social/rooms/{id}/leave` | fan | 204: leave a private room (rejoin with the code) | `room_not_found`, `public_room`, `not_a_member`, `owner_cannot_leave`, `rate_limited` |
+| `GET /api/v1/social/rooms/{id}/members` | fan (members, moderators) | `[{userId, username, isOwner, joinedAt}]`, owner first | `room_not_found`, `public_room`, `not_a_member` |
+
+## Blocking and my activity (022)
+
+| Route | Auth | What it does | Errors |
+|---|---|---|---|
+| `PUT /api/v1/social/blocks/{userId}` | fan | Block a fan `{userId, username, blockedAt}`. Private: they aren't told. Idempotent | `cannot_block_self`, `user_not_found`, `schema_not_ready`, `rate_limited` |
+| `DELETE /api/v1/social/blocks/{userId}` | fan | 204: unblock (fine if not blocked) | `schema_not_ready`, `rate_limited` |
+| `GET /api/v1/social/blocks` | fan | The fans I've blocked, newest first | `schema_not_ready` |
+| `GET /api/v1/social/me/posts` | fan | Posts I wrote (takes, replies, Call posts), newest first. `?page=&pageSize=` | |
+| `GET /api/v1/social/me/replies` | fan | Replies to my posts, newest first, plus `unseenCount` (blocked fans' and removed replies never count). `?page=&pageSize=` | `schema_not_ready` |
+| `POST /api/v1/social/me/replies/seen` | fan | `{upToPostId?}` (default: all): marks replies seen, never backwards. Returns `{unseenCount}` | `schema_not_ready` |
+| `GET /api/v1/social/me/calls` | fan | My Calls. `?status=open\|won\|lost\|void&page=&pageSize=` | |
+| `GET /api/v1/social/me/rooms` | fan | The private rooms I'm in (left rooms drop out) | `schema_not_ready` |
+
+## Match Insight (022)
+
+Football stats and fan opinion. See [match-insight.md](match-insight.md).
+
+| Route | Auth | What it does | Errors |
+|---|---|---|---|
+| `PUT /api/v1/social/fixtures/{fixtureId}/pick` | fan | `{pick: home\|draw\|away}`: a signed `match_pick`; change it until kickoff (the latest counts). Allowed while muted. 10 per minute. Returns `{fixtureId, pick, insight}` | `invalid_request`, `fixture_not_found`, `no_kickoff_time`, `pick_locked`, `schema_not_ready`, `rate_limited` |
+| `GET /api/v1/social/fixtures/{fixtureId}/insight` | public | `picks {total, countedTotal, home, draw, away, homePct, drawPct, awayPct, myPick, locked, notEnoughPicks}` (the split only with 10+ counted picks, and before kickoff only to fans who picked), `callers {callCount, homePct, drawPct, awayPct, leans}`, `headToHead {meetings, homeWins, draws, awayWins}`, `form {home, away}`, `buzz {posts, calls, fans}`, `statsEstimate`, `result {homeScore, awayScore, outcome, fansCalledItPct}` after full time, `fromSnapshot`, `snapshotAt`, `snapshotId`. Cached about 30 seconds | `fixture_not_found`, `schema_not_ready` |
+| `GET /api/v1/social/insight/track-record` | public | Per prediction source: `matches`, `hitRate`, `brier` (3-outcome), `calibration` (10 buckets). `?season=&competitionId=`. Void matches left out | `schema_not_ready` |
+
+## Half-time switch, awards and match stats (023)
+
+Football stats and fan opinion only; every stats area carries "Stats are for information only. Past results don't
+guarantee future results." `playerId` is the Sportmonks player id (as lineups and match events carry it).
+
+| Route | Auth | What it does | Errors |
+|---|---|---|---|
+| `PUT /api/v1/social/fixtures/{fixtureId}/pick/halftime` | fan | `{pick, reason}`: switch your pre-match pick once, to a different one, during half-time (the window closes when the second half starts or `Social__HalftimeWindowMinutes` after half-time was first seen). The reason (10–280 characters) goes through the language and link policy; muted fans can't switch. A signed `pick_switch` plus a "switch" post in the match thread ("Switched Pirates → Chiefs: …"). 10 per minute. Returns `{fixtureId, from, to, postId, insight}` | `invalid_request`, `fixture_not_found`, `not_halftime`, `already_switched`, `no_prematch_pick`, `same_pick`, `invalid_text`, `blocked_content`, `keep_it_clean`, `link_not_allowed`, `muted`, `cooldown`, `schema_not_ready`, `rate_limited` |
+| `GET /api/v1/social/fixtures/{fixtureId}/motm` | public | Man of the Match: `{available, open, opensAt, closesAt, myVote, totalVotes, countedTotal, showResults, teams: [{teamId, teamName, players: [{playerId, name, imageUrl, jersey, starter, goals, assists, yellowCards, redCards, votes, pct}]}], result {winners, top3, closedAt, resultId}, info}`. Opens at full time, closes `Social__MotmHours` later. Votes and percentages only after you vote or after it closes. `available: false` without lineups | `fixture_not_found`, `schema_not_ready` |
+| `PUT /api/v1/social/fixtures/{fixtureId}/motm` | fan | `{playerId}`: a signed `motm_vote`, changeable until it closes (the latest counts). 10 per minute | `invalid_request`, `fixture_not_found`, `motm_not_open`, `motm_closed`, `motm_unavailable`, `invalid_player`, `schema_not_ready`, `rate_limited` |
+| `GET /api/v1/social/gameweeks/{gameweekId}/motw` | public | Man of the Weekend: the round's Man of the Match winners as `candidates` (with `fixtureId`), `open`, `opensAt` (every result closed, or `Social__MotwMaxWaitHours` after the last full time), `closesAt` (`Social__MotwHours` later), votes as for Man of the Match, `result` | `gameweek_not_found`, `schema_not_ready` |
+| `PUT /api/v1/social/gameweeks/{gameweekId}/motw` | fan | `{playerId}`: a signed `motw_vote`, changeable until it closes. 10 per minute | `invalid_request`, `gameweek_not_found`, `motw_not_open`, `motw_closed`, `motw_unavailable`, `invalid_player`, `schema_not_ready`, `rate_limited` |
+| `GET /api/v1/social/awards` | public | The hall of fame: `winners` (award `motm`\|`motw`, player, team, fixture or gameweek, `shared` for ties, newest first) and `players` (`motm` and `motw` counts per player). `?season=` | `schema_not_ready` |
+| `GET /api/v1/social/fixtures/{fixtureId}/stats` | public | Each team's last N finished matches (`all`) and home-only / away-only (`venue`), plus `headToHead` (home team's side): `matches`, `avgGoalsFor`, `avgGoalsAgainst`, `bttsPct`, `over15Pct`, `over25Pct`, `over35Pct`, `cleanSheetPct`, `failedToScorePct`, `firstHalfGoalsPct`, `goalsByBand`, `avgCards`, each `{value, sample}`; event-based metrics are null without events (see `notes`). `?last=` 1–20 (default 10). Cached 5 minutes | `invalid_request`, `fixture_not_found`, `schema_not_ready` |
+
+The insight (`GET /fixtures/{fixtureId}/insight`) gains `halftime` once a match reaches half-time: `{open, openedAt, closesAt,
+homeScore, awayScore, before, after, switched, switchedPct, flows, keyEvents, topReasons, mySwitch, canSwitch,
+switchersRightPct, stickersRightPct, snapshotId}`, and the track record gains the `halftimeFans` source.
 
 ## Calls
 
@@ -95,7 +150,7 @@ placeholder like a hidden post (`isHidden`, no body, no author) for everyone but
 | Route | Auth | Returns | Errors |
 |---|---|---|---|
 | `GET /api/v1/social/integrity/keys` | public | Public signing keys `{id, alg: ES256, crv: P-256, spki, x, y, active}` | |
-| `GET /api/v1/social/integrity/records/{type}/{id}` | public (a private room's messages: members and moderators) | `type`: thread, post, post_revision, call, call_vote, room_message, mod_action, call_resolution. Hashes, ledger seq, key id, signature and each check. 10 per minute per caller | `invalid_record_type`, `record_not_found`, `not_a_member`, `rate_limited` |
-| `GET /api/v1/social/integrity/chains/{chain}/verify` | public (a private room's chain: members and moderators) | Walk a chain (`threads`, `mod`, `thread:{id}`, `room:{id}`). `?fromSeq=&limit=` (max 5000); continue from `nextFromSeq`. 10 per minute per caller, and 2 walks at once service-wide | `invalid_chain`, `chain_not_found`, `not_a_member`, `rate_limited` |
+| `GET /api/v1/social/integrity/records/{type}/{id}` | public (a private room's messages: members and moderators) | `type`: thread, post, post_revision, call, call_vote, room_message, mod_action, call_resolution, with 022 author_remove, match_pick, pick_snapshot, and with 023 pick_switch, halftime_snapshot, motm_vote, motm_result, motw_vote, motw_result. Hashes, ledger seq, key id, signature and each check. 10 per minute per caller | `invalid_record_type`, `record_not_found`, `not_a_member`, `rate_limited` |
+| `GET /api/v1/social/integrity/chains/{chain}/verify` | public (a private room's chain: members and moderators) | Walk a chain (`threads`, `mod`, `thread:{id}`, `room:{id}`, `picks:{fixtureId}`, `awards:{fixtureId}`, `motw:{gameweekId}`). `?fromSeq=&limit=` (max 5000); continue from `nextFromSeq`. 10 per minute per caller, and 2 walks at once service-wide | `invalid_chain`, `chain_not_found`, `not_a_member`, `rate_limited` |
 | `GET /api/v1/social/integrity/checkpoints/latest` | public | The newest signed checkpoint (with `rootMatches`, `signatureValid`) | `checkpoint_not_found` |
 | `GET /api/v1/social/integrity/checkpoints` | public | Checkpoints, newest first. `?page=&pageSize=` | |

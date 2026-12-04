@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
+using Touchline.Api.Social.Data;
 using Touchline.Api.Social.Services;
 using Touchline.Api.Social.Users;
 
@@ -102,6 +103,10 @@ public sealed class HubConnections
 
     public IReadOnlyList<string> InRoom(long roomId) => _entries.Where(e => e.Value.Rooms.ContainsKey(roomId)).Select(e => e.Key).ToList();
 
+    /// <summary>The connections in a room with the Supabase user behind each (for per-user delivery, e.g. blocks).</summary>
+    public IReadOnlyList<(string ConnectionId, Guid Sub)> InRoomWithUsers(long roomId) =>
+        _entries.Where(e => e.Value.Rooms.ContainsKey(roomId)).Select(e => (e.Key, e.Value.Sub)).ToList();
+
     public IReadOnlyCollection<Guid> Users() => _entries.Values.Select(e => e.Sub).Distinct().ToList();
 
     /// <summary>Closes every connection of this Supabase user.</summary>
@@ -121,10 +126,41 @@ public sealed class HubConnections
 }
 
 /// <summary>Sends hub events from anywhere (REST fallback, the feed pump, moderation).</summary>
-public sealed class HubBroadcaster(IHubContext<LiveHub> hub, HubConnections connections) : LiveBroadcaster
+public sealed class HubBroadcaster(IHubContext<LiveHub> hub, HubConnections connections, Db db, SchemaInfo schema) : LiveBroadcaster
 {
-    public override Task MessageAsync(MessageView message, CancellationToken ct) =>
-        hub.Clients.Group(LiveHub.Group(message.RoomId)).SendAsync("message", message, ct);
+    /// <summary>
+    /// A new message to the room. Fans who have blocked its author (022) get it flagged blockedAuthor, so their app collapses
+    /// it ("Hidden: you blocked this fan"); everyone else gets it as is.
+    /// </summary>
+    public override async Task MessageAsync(MessageView message, CancellationToken ct)
+    {
+        var group = LiveHub.Group(message.RoomId);
+        var inRoom = connections.InRoomWithUsers(message.RoomId);
+        if (message.Author is null || inRoom.Count == 0 || !await schema.FanZoneAsync(ct))
+        {
+            await hub.Clients.Group(group).SendAsync("message", message, ct);
+            return;
+        }
+        var subs = inRoom.Select(c => c.Sub).Distinct().ToArray();
+        var blockers = (await db.QueryAsync("""
+            SELECT u.auth_user_id FROM social.blocks_current b JOIN app.users u ON u.id = b.blocker_id
+            WHERE b.blocked_id = @author AND u.auth_user_id = ANY(@subs)
+            """, new { author = message.Author.UserId, subs }, r => r.GetGuid(0), ct)).ToHashSet();
+        var blockerConnections = inRoom.Where(c => blockers.Contains(c.Sub)).Select(c => c.ConnectionId).ToList();
+        if (blockerConnections.Count == 0)
+        {
+            await hub.Clients.Group(group).SendAsync("message", message, ct);
+            return;
+        }
+        await hub.Clients.GroupExcept(group, blockerConnections).SendAsync("message", message, ct);
+        await hub.Clients.Clients(blockerConnections).SendAsync("message", message with { BlockedAuthor = true }, ct);
+    }
+
+    public override Task MessageRemovedAsync(MessageRemovedEvent removed, CancellationToken ct) =>
+        hub.Clients.Group(LiveHub.Group(removed.RoomId)).SendAsync("message_removed", removed, ct);
+
+    public override Task RoomUpdatedAsync(RoomUpdatedEvent updated, CancellationToken ct) =>
+        hub.Clients.Group(LiveHub.Group(updated.RoomId)).SendAsync("room_updated", updated, ct);
 
     public override Task ReactionAsync(ReactionEvent reaction, CancellationToken ct) =>
         hub.Clients.Group(LiveHub.Group(reaction.RoomId)).SendAsync("reaction", reaction, ct);

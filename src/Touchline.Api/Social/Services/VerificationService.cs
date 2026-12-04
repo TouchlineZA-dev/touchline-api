@@ -22,7 +22,8 @@ public sealed record CheckpointView(long Id, DateTimeOffset CreatedAt, int Chain
     string Signature, string KeyId, bool RootMatches, bool SignatureValid);
 
 /// <summary>Public verification of records, chains and checkpoints.</summary>
-public sealed partial class VerificationService(Db db, RecordLoader records, LedgerReader ledger, IntegrityKeys keys, VerificationGate gate, TimeProvider time)
+public sealed partial class VerificationService(Db db, RecordLoader records, LedgerReader ledger, IntegrityKeys keys, VerificationGate gate, TimeProvider time,
+    SchemaInfo schema)
 {
     public const int MaxChainLimit = 5000;
 
@@ -38,6 +39,20 @@ public sealed partial class VerificationService(Db db, RecordLoader records, Led
             && await db.ScalarAsync<long?>("SELECT room_id FROM social.room_messages WHERE id = @id", new { id }, ct) is { } roomId)
         {
             await RequireRoomAccessAsync(roomId, viewer, ct);
+        }
+        // The record types migration 022 adds don't exist before it.
+        if (recordType is RecordTypes.AuthorRemove or RecordTypes.MatchPick or RecordTypes.PickSnapshot && !await schema.FanZoneAsync(ct))
+            throw ApiProblem.NotFound("record_not_found", $"There's no {recordType} with that id.");
+        if (RecordTypes.HalftimeAwards.Contains(recordType) && !await schema.HalftimeAwardsAsync(ct))
+            throw ApiProblem.NotFound("record_not_found", $"There's no {recordType} with that id.");
+        // Removing a private room's message is part of that room's chain: the same members-only rule.
+        if (recordType == RecordTypes.AuthorRemove
+            && await db.ScalarAsync<long?>("""
+                SELECT m.room_id FROM social.author_removals ar JOIN social.room_messages m ON m.id = ar.target_id
+                WHERE ar.id = @id AND ar.target_type = 'room_message'
+                """, new { id }, ct) is { } removedRoomId)
+        {
+            await RequireRoomAccessAsync(removedRoomId, viewer, ct);
         }
         var loaded = await records.LoadAsync(recordType, id, ct) ?? throw ApiProblem.NotFound("record_not_found", $"There's no {recordType} with that id.");
         var entry = await ledger.RecordAsync(recordType, id, ct)
@@ -83,8 +98,9 @@ public sealed partial class VerificationService(Db db, RecordLoader records, Led
     private async Task RequireRoomAccessAsync(long roomId, Viewer viewer, CancellationToken ct)
     {
         if (viewer.IsModerator) return;
-        var allowed = await db.ScalarAsync<bool?>("""
-            SELECT r.kind = 'public' OR EXISTS (SELECT 1 FROM social.room_members m WHERE m.room_id = r.id AND m.user_id = @me::integer)
+        var members = FanZoneSql.Members(await schema.FanZoneAsync(ct));
+        var allowed = await db.ScalarAsync<bool?>($"""
+            SELECT r.kind = 'public' OR EXISTS (SELECT 1 FROM {members} m WHERE m.room_id = r.id AND m.user_id = @me::integer)
             FROM social.rooms r WHERE r.id = @roomId
             """, new { roomId, me = viewer.Id }, ct);
         if (allowed == false) throw ApiProblem.Forbidden("not_a_member", "This is a private room. Only its members can verify its messages.");

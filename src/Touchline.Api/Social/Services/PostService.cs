@@ -11,7 +11,7 @@ namespace Touchline.Api.Social.Services;
 public sealed record WrittenPost(long Id, DateTimeOffset CreatedAt, LedgerAppend Entry);
 
 /// <summary>Posts, replies, edits (as signed revisions) and upvotes. Every published write is signed and chained.</summary>
-public sealed class PostService(Db db, LedgerWriter ledger, TextPolicy text, CallReader calls, SchemaInfo schema, IOptions<SocialRules> rules,
+public sealed partial class PostService(Db db, LedgerWriter ledger, TextPolicy text, CallReader calls, SchemaInfo schema, IOptions<SocialRules> rules,
     TimeProvider time)
 {
     private SocialRules Rules => rules.Value;
@@ -24,8 +24,10 @@ public sealed class PostService(Db db, LedgerWriter ledger, TextPolicy text, Cal
     private async Task<string> SelectAsync(CancellationToken ct)
     {
         var hardening = await schema.HardeningAsync(ct);
+        var fanZone = await schema.FanZoneAsync(ct);
         return $"""
             SELECT p.id, p.thread_id, p.parent_id, p.kind, p.body, p.author_id, u.username, p.created_at, p.edited_at, p.revision_count,
+                   {FanZoneSql.Removed(fanZone, "post", "p.id")} AS removed, {FanZoneSql.BlockedByMe(fanZone, "p.author_id")} AS blocked_author,
                    p.upvotes, p.reply_count, (p.is_hidden OR t.is_hidden) AS any_hidden, p.content_hash, p.key_id, p.ledger_seq,
                    r.body AS latest_body,
                    CASE WHEN @me::integer IS NULL THEN NULL
@@ -43,16 +45,20 @@ public sealed class PostService(Db db, LedgerWriter ledger, TextPolicy text, Cal
     private static Func<DbDataReader, PostView> Mapper(Viewer viewer) => r =>
     {
         var hidden = r.Get<bool>("any_hidden");
-        var withheld = hidden && !viewer.IsModerator;
+        var removed = r.Get<bool>("removed");
+        // A removed post's text is never returned, not even to moderators; who wrote it stays visible to moderators only.
+        var withheld = (hidden || removed) && !viewer.IsModerator;
         return new PostView(
             r.Get<long>("id"), r.Get<long>("thread_id"), r.Opt<long>("parent_id"), r.Get<string>("kind"),
-            withheld ? null : r.Get<string?>("latest_body") ?? r.Get<string>("body"),
+            withheld || removed ? null : r.Get<string?>("latest_body") ?? r.Get<string>("body"),
             withheld ? null : new AuthorView(r.Get<int>("author_id"), r.Get<string>("username")),
             r.Get<DateTimeOffset>("created_at"), r.Opt<DateTimeOffset>("edited_at"), r.Get<int>("revision_count"),
             r.Get<int>("upvotes"), r.Get<int>("reply_count"), hidden, r.Opt<bool>("upvoted_by_me"),
             IntegrityView.From(r.Get<byte[]>("content_hash"), r.Get<string>("key_id"), r.Get<long>("ledger_seq")))
         {
             Verified = r.Opt<bool>("verified"),
+            Removed = removed,
+            BlockedAuthor = !removed && r.Get<bool>("blocked_author"),
         };
     };
 
@@ -106,6 +112,7 @@ public sealed class PostService(Db db, LedgerWriter ledger, TextPolicy text, Cal
             if (parent == default || parent.ThreadId != threadId)
                 throw ApiProblem.BadRequest("invalid_parent", "parentId must be a post in this thread.");
             if (parent.Hidden) throw ApiProblem.Conflict("post_hidden", "You can't reply to a hidden post.");
+            if (await IsRemovedAsync(parent.ParentId ?? pid, ct)) throw PostRemoved();
             attachTo = parent.ParentId ?? pid;
         }
 
@@ -149,9 +156,10 @@ public sealed class PostService(Db db, LedgerWriter ledger, TextPolicy text, Cal
                 CreatedAt: r.Get<DateTimeOffset>("created_at"), Hidden: r.Get<bool>("is_hidden"), ThreadHidden: r.Get<bool>("thread_hidden")), ct);
         if (post == default) throw ApiProblem.NotFound("post_not_found", "There's no post with that id.");
         if (post.AuthorId != me) throw ApiProblem.Forbidden("not_author", "Only the author can edit a post.");
-        if (post.Kind != "take") throw ApiProblem.Conflict("not_editable", "A Call can never be edited.");
+        if (post.Kind != "take") throw ApiProblem.Conflict("not_editable", "A Call or a half-time switch post can never be edited.");
         if (post.ThreadHidden) throw ThreadHidden();
         if (post.Hidden) throw ApiProblem.Conflict("post_hidden", "This post has been hidden by a moderator.");
+        if (await IsRemovedAsync(postId, ct)) throw PostRemoved();
         if (time.GetUtcNow() - post.CreatedAt > TimeSpan.FromMinutes(Rules.EditWindowMinutes))
             throw ApiProblem.Conflict("edit_window_closed", $"Posts can be edited for {Rules.EditWindowMinutes} minutes after posting.");
 
@@ -183,7 +191,8 @@ public sealed class PostService(Db db, LedgerWriter ledger, TextPolicy text, Cal
             """, new { postId }, r => (Body: r.Get<string>("body"), At: r.Get<DateTimeOffset>("created_at"), Hidden: r.Get<bool>("any_hidden"),
                 Integrity: IntegrityView.From(r.Get<byte[]>("content_hash"), r.Get<string>("key_id"), r.Get<long>("ledger_seq"))), ct);
         if (original == default) throw ApiProblem.NotFound("post_not_found", "There's no post with that id.");
-        var withheld = original.Hidden && !viewer.IsModerator;
+        // A removed post's text never comes back, in any revision, for anyone.
+        var withheld = (original.Hidden && !viewer.IsModerator) || await IsRemovedAsync(postId, ct);
         var list = new List<RevisionView> { new(0, withheld ? null : original.Body, original.At, original.Hidden, RecordTypes.Post, postId, original.Integrity) };
         list.AddRange(await db.QueryAsync("""
             SELECT id, revision_no, body, created_at, content_hash, key_id, ledger_seq FROM social.post_revisions WHERE post_id = @postId ORDER BY revision_no
@@ -207,7 +216,9 @@ public sealed class PostService(Db db, LedgerWriter ledger, TextPolicy text, Cal
             if (post == default) throw ApiProblem.NotFound("post_not_found", "There's no post with that id.");
             if (post.ThreadHidden) throw ThreadHidden();
             if (post.Hidden) throw ApiProblem.Conflict("post_hidden", "This post has been hidden by a moderator.");
-            if (post.Kind != "take") throw ApiProblem.Conflict("not_votable", "Calls take agree/disagree votes (PUT /calls/{id}/vote), not upvotes.");
+            // Takes and half-time switch posts take upvotes; Calls take agree/disagree votes.
+            if (post.Kind == "call") throw ApiProblem.Conflict("not_votable", "Calls take agree/disagree votes (PUT /calls/{id}/vote), not upvotes.");
+            if (await IsRemovedAsync(postId, ct)) throw PostRemoved();
             await tx.ExecuteAsync("""
                 INSERT INTO social.post_votes (post_id, user_id, value) VALUES (@postId, @me, @value)
                 ON CONFLICT (post_id, user_id) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
@@ -221,6 +232,39 @@ public sealed class PostService(Db db, LedgerWriter ledger, TextPolicy text, Cal
     }
 
     public static ApiProblem ThreadHidden() => ApiProblem.Conflict("thread_hidden", "This thread has been hidden by a moderator.");
+
+    public static ApiProblem PostRemoved() => ApiProblem.Conflict("post_removed", "The author removed this post.");
+
+    private async Task<bool> IsRemovedAsync(long postId, CancellationToken ct) =>
+        await schema.FanZoneAsync(ct)
+        && await db.ScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM social.author_removals WHERE target_type = 'post' AND target_id = @postId)", new { postId }, ct);
+
+    /// <summary>
+    /// The author removes their own take (022): a signed author_remove record in the thread's chain. Nothing is deleted or
+    /// rewritten; readers see "Removed by the author", replies stay. A Call can't be removed (Calls can't be withdrawn).
+    /// </summary>
+    public async Task<PostView> RemoveAsync(long postId, int me, CancellationToken ct)
+    {
+        if (!await schema.FanZoneAsync(ct)) throw SchemaNotReady();
+        var post = await db.SingleAsync("SELECT thread_id, author_id, kind FROM social.posts WHERE id = @postId", new { postId },
+            r => (ThreadId: r.Get<long>("thread_id"), AuthorId: r.Get<int>("author_id"), Kind: r.Get<string>("kind")), ct);
+        if (post == default) throw ApiProblem.NotFound("post_not_found", "There's no post with that id.");
+        if (post.AuthorId != me) throw ApiProblem.Forbidden("not_author", "Only the author can remove a post.");
+        if (post.Kind != "take") throw ApiProblem.Conflict("not_removable", "A Call or a half-time switch can't be withdrawn or removed.");
+        if (await IsRemovedAsync(postId, ct)) throw PostRemoved();
+        try
+        {
+            await ledger.InSignedTransactionAsync(tx => AuthorRemovals.WriteAsync(tx, ledger, time, Chains.Thread(post.ThreadId), "post", postId, me, ct), ct);
+        }
+        catch (Npgsql.PostgresException ex) when (ex.ConstraintName == "uq_author_removals_target")
+        {
+            throw PostRemoved();
+        }
+        return await GetAsync(postId, Viewer.Of(me), ct);
+    }
+
+    public static ApiProblem SchemaNotReady() =>
+        ApiProblem.Unavailable("schema_not_ready", "This needs migration 022 (Fan Zone), which isn't live yet.");
 
     private async Task<(long Id, bool IsHidden)> RequireThreadAsync(long threadId, CancellationToken ct)
     {

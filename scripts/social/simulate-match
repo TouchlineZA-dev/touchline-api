@@ -1,0 +1,422 @@
+#!/usr/bin/env bash
+# Plays the part of touchline-sync for one made-up match, so Fan Zone (win prediction, the half-time switch, Man of the
+# Match, Man of the Weekend and the stats) can be tried on your machine. Local only: it refuses any database or API that
+# isn't on this machine, and refuses a database without the local seed (scripts/social/local-seed.sql).
+#
+# Football data (fixture, lineups, goals, cards, state) is written straight to the local database, as the sync worker
+# would. Anything signed (picks) goes through the local API with test tokens from scripts/social/local-token.sh.
+#
+# Usage: scripts/social/simulate-match <command> [args] [--fixture <id>]
+#   create [minutes] [--home <teamId>] [--away <teamId>] [--same-round]
+#                         a fixture between two seeded teams (7001-7004), kicking off in <minutes> (default 10), with
+#                         lineups for both sides, in a new gameweek ("Sim round N") unless --same-round
+#   picks <n> [--split H/D/A]
+#                         PickFan01..n (30-day-old accounts, n <= 12) pick before kickoff; default split is roughly
+#                         half home, a quarter draw, a quarter away
+#   kickoff               kickoff now, 0-0, first half (picks lock; the kickoff snapshot follows)
+#   halftime              half-time: the switch window opens
+#   secondhalf            second half: the switch window closes and its snapshot is taken
+#   fulltime              full time: the result counts, and Man of the Match voting opens for 24 hours
+#   goal <home|away> <minute>      a goal (scorer and assist from the lineup), score updated
+#   redcard <home|away> <minute>   a straight red card
+#   endgameweek [gameweekId]
+#                         TESTING ONLY: closes the round's Man of the Match votes early so Man of the Weekend opens.
+#                         It moves each finished fixture's recorded full-time moment back past the voting window (an
+#                         unsigned observation, not a signed record); the API then closes and signs the results itself.
+#   status                the fixture, its events and what Fan Zone recorded
+#
+# The last created fixture and gameweek are remembered (in .git/social-sim), so most commands need no id.
+#
+# Where things are:
+#   SOCIAL_API_URL   the local API (default http://localhost:5147)
+#   SOCIAL_ENV_FILE  the env file local-token.sh signs with (default .env at the repo root)
+#   SOCIAL_SIM_DB    docker | psql. Default: docker when the scripts/social/local-db.sh container is running, else psql
+#   PSQL             the psql to use in psql mode (default: psql on PATH)
+#   PGHOST, PGPORT   psql mode's server (default 127.0.0.1 and LOCAL_DB_PORT or 55432), as the local superuser postgres
+#   SOCIAL_MOTM_HOURS  the API's Social:MotmHours, for endgameweek (default 24)
+#   SOCIAL_SIM_SETTLE  seconds to wait before reading insight after a change (default 3; set Social__InsightCacheSeconds=2)
+set -euo pipefail
+export MSYS_NO_PATHCONV=1
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+CONTAINER="${LOCAL_DB_CONTAINER:-touchline-social-local}"
+API="${SOCIAL_API_URL:-http://localhost:5147}"
+API="${API%/}"
+# Inside .git, so it's never committed. (cd, not git -C: MSYS_NO_PATHCONV stops Git Bash translating the path for git.)
+GIT_DIR_ABS="$(cd "$ROOT" && git rev-parse --absolute-git-dir 2>/dev/null || true)"
+[[ -n "$GIT_DIR_ABS" ]] || { echo "simulate-match: run it from a touchline-api checkout" >&2; exit 1; }
+STATE="$GIT_DIR_ABS/social-sim"
+
+die() { echo "simulate-match: $*" >&2; exit 1; }
+usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 1; }
+
+# ---- Local only ---------------------------------------------------------------------------------------------------
+
+is_local_host() { case "$1" in 127.0.0.1|localhost|::1|'[::1]') return 0 ;; *) return 1 ;; esac; }
+
+case "$API" in
+  http://localhost|http://localhost:*|http://127.0.0.1|http://127.0.0.1:*|http://\[::1\]|http://\[::1\]:*) ;;
+  *) die "SOCIAL_API_URL must be an API on this machine (http://localhost:<port>), not $API." ;;
+esac
+
+MODE="${SOCIAL_SIM_DB:-}"
+if [[ -z "$MODE" ]]; then
+  if command -v docker >/dev/null 2>&1 && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$CONTAINER"; then MODE=docker; else MODE=psql; fi
+fi
+case "$MODE" in
+  docker) ;;
+  psql)
+    export PGHOST="${PGHOST:-127.0.0.1}" PGPORT="${PGPORT:-${LOCAL_DB_PORT:-55432}}" PGUSER="${PGUSER:-postgres}" PGDATABASE="${PGDATABASE:-touchline}"
+    is_local_host "$PGHOST" || die "PGHOST must be this machine (127.0.0.1 or localhost), not $PGHOST."
+    [[ -z "${PGHOSTADDR:-}" ]] || is_local_host "$PGHOSTADDR" || die "PGHOSTADDR must be this machine, not $PGHOSTADDR."
+    [[ -z "${PGSERVICE:-}" ]] || die "Unset PGSERVICE: simulate-match only connects to PGHOST/PGPORT on this machine."
+    PSQL="${PSQL:-psql}"
+    command -v "$PSQL" >/dev/null 2>&1 || [[ -x "$PSQL" ]] || die "psql not found: set PSQL to your psql binary, or start the Docker database (scripts/social/local-db.sh up)."
+    ;;
+  *) die "SOCIAL_SIM_DB must be docker or psql." ;;
+esac
+
+# sql "<statement>" prints rows as text, fields separated by | (carriage returns from a Windows psql removed).
+sql() {
+  local out
+  if [[ "$MODE" == docker ]]; then
+    out="$(docker exec -i "$CONTAINER" psql -U postgres -d touchline -v ON_ERROR_STOP=1 -q -At -c "$1")"
+  else
+    out="$(PGCONNECT_TIMEOUT=5 "$PSQL" -w -v ON_ERROR_STOP=1 -q -At -c "$1" </dev/null)"
+  fi
+  out="${out//$'\r'/}"
+  [[ -z "$out" ]] || printf '%s\n' "$out"
+}
+
+# The local seed's competition is the marker of a local test database.
+[[ "$(sql "SELECT count(*) FROM football.competitions WHERE id = 7001 AND name = 'Local Premiership'" 2>/dev/null || true)" == 1 ]] \
+  || die "This database doesn't have the local seed (scripts/social/local-seed.sql), so it isn't treated as a local test database."
+
+# ---- State -------------------------------------------------------------------------------------------------------
+
+FIXTURE=""; GAMEWEEK=""
+[[ -f "$STATE" ]] && source "$STATE"
+save_state() { printf 'FIXTURE=%s\nGAMEWEEK=%s\n' "$FIXTURE" "$GAMEWEEK" > "$STATE"; }
+
+ARGS=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --fixture) FIXTURE="${2:?--fixture needs an id}"; shift 2 ;;
+    *) ARGS+=("$1"); shift ;;
+  esac
+done
+set -- "${ARGS[@]+"${ARGS[@]}"}"
+CMD="${1:-}"; [[ $# -gt 0 ]] && shift
+
+need_fixture() {
+  [[ -n "$FIXTURE" ]] || die "No fixture yet: run 'scripts/social/simulate-match create' (or pass --fixture <id>)."
+  FIXTURE=$((FIXTURE))
+  ROW="$(sql "SELECT f.state_id, COALESCE(f.home_score, 0), COALESCE(f.away_score, 0), f.home_team_id, f.away_team_id, h.name, a.name
+              FROM football.fixtures f JOIN football.teams h ON h.id = f.home_team_id JOIN football.teams a ON a.id = f.away_team_id
+              WHERE f.id = $FIXTURE")"
+  [[ -n "$ROW" ]] || die "Fixture $FIXTURE doesn't exist."
+  IFS='|' read -r STATE_ID HS AS HOME_ID AWAY_ID HOME AWAY <<<"$ROW"
+}
+
+state_name() { case "$1" in 1) echo "not started" ;; 2) echo "first half" ;; 3) echo "half-time" ;; 22) echo "second half" ;; 5) echo "full time" ;; *) echo "state $1" ;; esac; }
+
+# ---- API helpers ---------------------------------------------------------------------------------------------------
+
+token() { "$ROOT/scripts/social/local-token.sh" "$1" 30; }
+
+# api METHOD PATH [token] [json] -> prints "<status> <body>"
+api() {
+  local method="$1" path="$2" tok="${3:-}" body="${4:-}"
+  local args=(-s -o - -w '\n%{http_code}' -X "$method" -H 'Accept: application/json')
+  [[ -n "$tok" ]] && args+=(-H "Authorization: Bearer $tok")
+  [[ -n "$body" ]] && args+=(-H 'Content-Type: application/json' -d "$body")
+  local out code
+  out="$(curl "${args[@]}" "$API/api/v1/social$path" 2>/dev/null)" || { echo "000 "; return 0; }
+  code="${out##*$'\n'}"
+  printf '%s %s' "$code" "${out%$'\n'*}"
+}
+
+# A one-line summary of a JSON body (node is used for parsing; it ships with the apps' toolchain).
+summarise() {
+  local kind="$1" json="$2"
+  command -v node >/dev/null 2>&1 || { echo "  (install Node to see a summary)"; return 0; }
+  KIND="$kind" node -e '
+    let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
+      let j; try { j = JSON.parse(s); } catch { console.log("  (no JSON from the API)"); return; }
+      const k = process.env.KIND, out = [];
+      const pct = (h, d, a) => h == null ? "split hidden (fewer than 10 counted picks)" : `home ${h}% · draw ${d}% · away ${a}%`;
+      if (k === "insight") {
+        const p = j.picks || {};
+        out.push(`picks: ${p.total} made, ${p.countedTotal} counted; ${pct(p.homePct, p.drawPct, p.awayPct)}${p.locked ? "; locked" : ""}`);
+        if (j.fromSnapshot) out.push(`kickoff snapshot #${j.snapshotId} at ${j.snapshotAt}`);
+        const h = j.halftime;
+        if (h) out.push(`half-time switch: ${h.open ? "OPEN until " + h.closesAt : "closed"}; ${h.switched} switched${h.snapshotId ? "; snapshot #" + h.snapshotId : ""}`
+          + (h.switchersRightPct != null || h.stickersRightPct != null ? `; switchers right ${h.switchersRightPct ?? "-"}%, stickers right ${h.stickersRightPct ?? "-"}%` : ""));
+        if (j.result) out.push(`result: ${j.result.homeScore}-${j.result.awayScore} (${j.result.outcome})${j.result.fansCalledItPct != null ? `; ${j.result.fansCalledItPct}% of counted fans called it` : ""}`);
+      } else if (k === "motm") {
+        const n = (j.teams || []).reduce((t, x) => t + x.players.length, 0);
+        out.push(`Man of the Match: ${j.result ? ((j.result.winners || []).length ? "closed, winner " + j.result.winners.map(w => w.name).join(" & ") : "closed with no votes, so no winner") : j.open ? "OPEN until " + j.closesAt : j.opensAt ? "closed" : "opens at full time"}; ${n} candidates, ${j.totalVotes} votes`);
+      } else if (k === "motw") {
+        out.push(`Man of the Weekend (${j.gameweekName}): ${j.result ? "closed" : j.open ? "OPEN until " + j.closesAt : j.opensAt ? "opens " + j.opensAt : "waiting for the round"}; ${(j.candidates || []).length} candidates`);
+      }
+      console.log(out.map(l => "  " + l).join("\n"));
+    });' <<<"$json"
+}
+
+show() {   # show <kind> <path> [token]
+  local res code body
+  res="$(api GET "$2" "${3:-}")"; code="${res%% *}"; body="${res#* }"
+  if [[ "$code" == 200 ]]; then summarise "$1" "$body"
+  elif [[ "$code" == 000 ]]; then echo "  (the API at $API isn't answering; start it to see Fan Zone's side)"
+  else echo "  ($2 answered $code)"; fi
+}
+
+# The API caches insight for Social:InsightCacheSeconds (2 is a good local value); wait that long before reading it.
+insight() { sleep "${SOCIAL_SIM_SETTLE:-3}"; show insight "/fixtures/$FIXTURE/insight" "$(token fan01)"; }
+
+# ---- Commands ------------------------------------------------------------------------------------------------------
+
+FIRSTS=(Sipho Thabo Kagiso Lwazi Bongani Teboho Mandla Neo Karabo Siyabonga Tshepo Jabu Lebo Musa Andile Kabelo)
+LASTS=(Dlamini Mokoena Khumalo Ndlovu Nkosi Mahlangu Zulu Mthembu Molefe Sithole Botha Petersen Jacobs Naidoo Pillay Maseko)
+
+ensure_players() {   # 16 players per team, sportmonks ids 971TTNN (TT = team - 7000)
+  local team="$1" values="" n t=$(( $1 - 7000 ))
+  for n in $(seq 1 16); do
+    local first="${FIRSTS[$(( (n + t * 3) % 16 ))]}" last="${LASTS[$(( (n * 5 + t * 7) % 16 ))]}" pos
+    if (( n == 1 || n == 12 )); then pos=24; elif (( n <= 5 || n == 13 )); then pos=25; elif (( n <= 8 || n == 14 )); then pos=26; else pos=27; fi
+    values+="${values:+,}($(( 9710000 + t * 100 + n )), '$first', '$last', '$first $last', '${first:0:1}. $last', $pos)"
+  done
+  sql "INSERT INTO football.players (sportmonks_player_id, firstname, lastname, display_name, common_name, position_id) VALUES $values
+       ON CONFLICT (sportmonks_player_id) DO NOTHING" >/dev/null
+}
+
+cmd_create() {
+  local minutes=10 home="" away="" same=false
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --home) home="$2"; shift 2 ;;
+      --away) away="$2"; shift 2 ;;
+      --same-round) same=true; shift ;;
+      *) [[ "$1" =~ ^[0-9]+$ ]] || die "create: minutes must be a number"; minutes="$1"; shift ;;
+    esac
+  done
+  local made pairs=("7001 7002" "7003 7004" "7002 7003" "7004 7001" "7001 7003" "7002 7004")
+  made="$(sql "SELECT count(*) FROM football.fixtures WHERE id >= 7100")"
+  if [[ -z "$home" || -z "$away" ]]; then read -r home away <<<"${pairs[$(( made % ${#pairs[@]} ))]}"; fi
+  [[ "$home" != "$away" ]] || die "create: a team can't play itself"
+  for t in "$home" "$away"; do
+    [[ "$(sql "SELECT count(*) FROM football.teams WHERE id = $((t))")" == 1 ]] || die "create: team $t doesn't exist (seeded teams are 7001-7004)"
+  done
+  ensure_players "$home"; ensure_players "$away"
+
+  FIXTURE="$(sql "SELECT GREATEST(7100, COALESCE(max(id), 7099) + 1) FROM football.fixtures WHERE id >= 7100")"
+  sql "INSERT INTO football.fixtures (id, sportmonks_fixture_id, competition_id, season_id, home_team_id, away_team_id, starting_at, state_id)
+       VALUES ($FIXTURE, $((9700000 + FIXTURE)), 7001, 7001, $home, $away, now() + interval '$minutes minutes', 1)" >/dev/null
+
+  # Lineups: 11 starters (11) and 5 on the bench (12) per side.
+  local values="" side team t n
+  for side in 0 1; do
+    team=$([[ $side == 0 ]] && echo "$home" || echo "$away"); t=$(( team - 7000 ))
+    for n in $(seq 1 16); do
+      values+="${values:+,}($(( FIXTURE * 100 + side * 50 + n )), $FIXTURE, $team, $(( 9710000 + t * 100 + n )),
+               (SELECT display_name FROM football.players WHERE sportmonks_player_id = $(( 9710000 + t * 100 + n ))), $n,
+               (SELECT position_id FROM football.players WHERE sportmonks_player_id = $(( 9710000 + t * 100 + n ))), $([[ $n -le 11 ]] && echo 11 || echo 12))"
+    done
+  done
+  sql "INSERT INTO football.player_lineups (sportmonks_lineup_id, fixture_id, team_id, sportmonks_player_id, player_name, jersey_number, position_id, type_id) VALUES $values" >/dev/null
+
+  # The round, for Man of the Weekend.
+  if [[ "$same" == true && -n "$GAMEWEEK" ]]; then
+    GAMEWEEK=$((GAMEWEEK))
+  else
+    local number
+    number="$(sql "SELECT count(*) + 1 FROM app.gameweeks WHERE name LIKE 'Sim round %'")"
+    GAMEWEEK="$(sql "INSERT INTO app.gameweeks (name, start_date, end_date, season_id, number, deadline_at, is_active)
+                     VALUES ('Sim round $number', current_date, current_date + 1, 7001, $number, now() + interval '$minutes minutes', false) RETURNING id")"
+  fi
+  sql "INSERT INTO app.fixture_gameweek_assignments (fixture_id, gameweek_id, reason) VALUES ($FIXTURE, $GAMEWEEK, 'simulate-match')" >/dev/null
+  save_state
+  need_fixture
+  echo "Created fixture $FIXTURE: $HOME v $AWAY, kicking off in $minutes minutes (gameweek $GAMEWEEK)."
+  echo "  lineups: 11 starters and 5 on the bench per side"
+  echo "  open it: web #/fanzone/match/$FIXTURE · mobile touchlinesa://social/match?fixtureId=$FIXTURE"
+}
+
+cmd_picks() {
+  local n="${1:?picks needs a number (1-12)}" split="" i ok=0 pattern=()
+  shift
+  [[ "${1:-}" == --split ]] && split="${2:?--split needs H/D/A}"
+  [[ "$n" =~ ^[0-9]+$ ]] && (( n >= 1 && n <= 12 )) || die "picks: n must be 1-12 (there are 12 pick fans)"
+  need_fixture
+  (( STATE_ID == 1 )) || die "picks: fixture $FIXTURE has kicked off; picks lock at kickoff"
+  if [[ -n "$split" ]]; then
+    IFS=/ read -r ph pd pa <<<"$split"
+    (( ph + pd + pa == n )) || die "picks: --split must add up to $n"
+    for ((i = 0; i < ph; i++)); do pattern+=(home); done
+    for ((i = 0; i < pd; i++)); do pattern+=(draw); done
+    for ((i = 0; i < pa; i++)); do pattern+=(away); done
+  else
+    local base=(home home draw away home away home draw home away home draw)
+    pattern=("${base[@]:0:n}")
+  fi
+  local tally_h=0 tally_d=0 tally_a=0
+  for ((i = 1; i <= n; i++)); do
+    local who pick res
+    who="$(printf 'fan%02d' "$i")"; pick="${pattern[$((i - 1))]}"
+    res="$(api PUT "/fixtures/$FIXTURE/pick" "$(token "$who")" "{\"pick\":\"$pick\"}")"
+    if [[ "${res%% *}" == 200 ]]; then
+      ok=$((ok + 1)); case "$pick" in home) tally_h=$((tally_h + 1)) ;; draw) tally_d=$((tally_d + 1)) ;; away) tally_a=$((tally_a + 1)) ;; esac
+    else
+      echo "  PickFan$(printf '%02d' "$i") $pick: ${res%% *} ${res#* }" | cut -c1-200
+    fi
+  done
+  echo "$ok of $n pick fans picked on fixture $FIXTURE: home $tally_h · draw $tally_d · away $tally_a."
+  insight
+}
+
+set_state() {   # set_state <state> [extra SET clause]
+  sql "UPDATE football.fixtures SET state_id = $1${2:+, $2} WHERE id = $FIXTURE" >/dev/null
+}
+
+cmd_kickoff() {
+  need_fixture
+  (( STATE_ID == 1 )) || die "kickoff: fixture $FIXTURE is at $(state_name "$STATE_ID"), not before kickoff"
+  set_state 2 "starting_at = now(), home_score = 0, away_score = 0"
+  echo "Fixture $FIXTURE kicked off: $HOME 0-0 $AWAY, first half. Picks are locked."
+  echo "  the kickoff snapshot is taken by the API's snapshot worker (within Social:Insight:SnapshotPollSeconds)"
+  insight
+}
+
+cmd_halftime() {
+  need_fixture
+  [[ "$STATE_ID" == 2 ]] || die "halftime: fixture $FIXTURE is at $(state_name "$STATE_ID"); run kickoff first"
+  set_state 3
+  echo "Fixture $FIXTURE is at half-time: $HOME $HS-$AS $AWAY. The switch window opens when the API first sees it (now)."
+  insight
+}
+
+cmd_secondhalf() {
+  need_fixture
+  [[ "$STATE_ID" == 3 ]] || die "secondhalf: fixture $FIXTURE is at $(state_name "$STATE_ID"); run halftime first"
+  set_state 22
+  echo "Fixture $FIXTURE is in the second half: $HOME $HS-$AS $AWAY. The switch window closes and its snapshot is taken."
+  insight
+}
+
+cmd_fulltime() {
+  need_fixture
+  [[ "$STATE_ID" == 2 || "$STATE_ID" == 22 || "$STATE_ID" == 3 ]] || die "fulltime: fixture $FIXTURE is at $(state_name "$STATE_ID"), not in play"
+  set_state 5
+  echo "Fixture $FIXTURE is full time: $HOME $HS-$AS $AWAY."
+  insight
+  show motm "/fixtures/$FIXTURE/motm"
+  echo "  vote for Man of the Match in the app now (a round with no votes has no winner), then run endgameweek"
+}
+
+pick_player() {   # pick_player <team> <jerseys...> -> "sportmonks_id|name" of a random starter wearing one of them
+  local team="$1"; shift
+  local list; list="$(IFS=,; echo "$*")"
+  sql "SELECT sportmonks_player_id, player_name FROM football.player_lineups
+       WHERE fixture_id = $FIXTURE AND team_id = $team AND type_id = 11 AND jersey_number IN ($list) ORDER BY random() LIMIT 1"
+}
+
+event() {   # event <team> <type> <minute> <player id> <name> [related id] [related name] [result]
+  local seq
+  seq="$(sql "SELECT count(*) + 1 FROM football.match_events WHERE fixture_id = $FIXTURE")"
+  sql "INSERT INTO football.match_events (sportmonks_event_id, fixture_id, team_id, sportmonks_player_id, player_name,
+         sportmonks_related_player_id, related_player_name, type_id, minute, result, sort_order)
+       VALUES ($(( (9700000 + FIXTURE) * 100 + seq )), $FIXTURE, $1, $4, '$5', ${6:-NULL}, $( [[ -n "${7:-}" ]] && echo "'$7'" || echo NULL ),
+               $2, $3, $( [[ -n "${8:-}" ]] && echo "'$8'" || echo NULL ), $seq)" >/dev/null
+}
+
+side_team() {
+  case "${1:-}" in
+    home) TEAM="$HOME_ID"; TEAM_NAME="$HOME" ;;
+    away) TEAM="$AWAY_ID"; TEAM_NAME="$AWAY" ;;
+    *) die "say home or away" ;;
+  esac
+}
+
+cmd_goal() {
+  need_fixture
+  side_team "${1:-}"; local minute="${2:?goal needs a minute}"
+  [[ "$minute" =~ ^[0-9]+$ ]] || die "goal: the minute must be a number"
+  [[ "$STATE_ID" == 2 || "$STATE_ID" == 22 ]] || die "goal: fixture $FIXTURE is at $(state_name "$STATE_ID"), not in play"
+  local scorer assist sid sname aid aname
+  scorer="$(pick_player "$TEAM" 9 10 11 7)"; IFS='|' read -r sid sname <<<"$scorer"
+  assist="$(sql "SELECT sportmonks_player_id, player_name FROM football.player_lineups WHERE fixture_id = $FIXTURE AND team_id = $TEAM
+                 AND type_id = 11 AND jersey_number BETWEEN 6 AND 11 AND sportmonks_player_id <> $sid ORDER BY random() LIMIT 1")"
+  IFS='|' read -r aid aname <<<"$assist"
+  if [[ "$1" == home ]]; then HS=$((HS + 1)); else AS=$((AS + 1)); fi
+  event "$TEAM" 14 "$minute" "$sid" "$sname" "$aid" "$aname" "$HS-$AS"
+  sql "UPDATE football.fixtures SET home_score = $HS, away_score = $AS WHERE id = $FIXTURE" >/dev/null
+  echo "GOAL $minute': $sname ($TEAM_NAME), assist $aname. $HOME $HS-$AS $AWAY."
+}
+
+cmd_redcard() {
+  need_fixture
+  side_team "${1:-}"; local minute="${2:?redcard needs a minute}"
+  [[ "$minute" =~ ^[0-9]+$ ]] || die "redcard: the minute must be a number"
+  [[ "$STATE_ID" == 2 || "$STATE_ID" == 22 ]] || die "redcard: fixture $FIXTURE is at $(state_name "$STATE_ID"), not in play"
+  local p pid pname
+  p="$(pick_player "$TEAM" 2 3 4 5 6)"; IFS='|' read -r pid pname <<<"$p"
+  event "$TEAM" 20 "$minute" "$pid" "$pname"
+  echo "RED CARD $minute': $pname ($TEAM_NAME). $HOME $HS-$AS $AWAY."
+}
+
+cmd_endgameweek() {
+  local gw="${1:-$GAMEWEEK}" hours="${SOCIAL_MOTM_HOURS:-24}"
+  [[ -n "$gw" ]] || die "endgameweek: no gameweek yet (run create, or pass a gameweek id)"
+  gw=$((gw))
+  local name; name="$(sql "SELECT name FROM app.gameweeks WHERE id = $gw")"
+  [[ -n "$name" ]] || die "endgameweek: gameweek $gw doesn't exist"
+  local fixtures unfinished
+  fixtures="$(sql "SELECT f.id FROM football.fixtures f
+                   WHERE (SELECT a.gameweek_id FROM app.fixture_gameweek_assignments a WHERE a.fixture_id = f.id ORDER BY a.id DESC LIMIT 1) = $gw
+                   ORDER BY f.id" | tr '\n' ' ')"
+  [[ -n "${fixtures// }" ]] || die "endgameweek: $name has no fixtures"
+  unfinished="$(sql "SELECT string_agg(id::text, ', ') FROM football.fixtures WHERE id IN (${fixtures// /,}0) AND state_id NOT IN (5, 7, 8)")"
+  [[ -z "$unfinished" ]] || die "endgameweek: fixture(s) $unfinished in $name haven't finished; run fulltime on them first"
+  local f
+  for f in $fixtures; do
+    # Make sure the API has recorded full time (it does on the first read after it), then move it back.
+    api GET "/fixtures/$f/motm" >/dev/null
+    [[ "$(sql "SELECT count(*) FROM social.match_moments WHERE fixture_id = $f AND moment = 'fulltime'")" == 1 ]] \
+      || die "endgameweek: the API hasn't recorded full time for fixture $f (is it running at $API?)"
+  done
+  # Testing only: the moments table rejects changes for every role through triggers; the local superuser bypasses them
+  # for this one statement. Signed records (votes, results) are untouched: the API closes and signs the results.
+  sql "BEGIN; SET LOCAL session_replication_role = replica;
+       UPDATE social.match_moments SET created_at = now() - make_interval(hours => $((hours)), mins => 5)
+       WHERE moment = 'fulltime' AND fixture_id IN (${fixtures// /,}0)
+         AND NOT EXISTS (SELECT 1 FROM social.motm_results r WHERE r.fixture_id = social.match_moments.fixture_id); COMMIT;" >/dev/null
+  echo "Closed the Man of the Match votes in $name (gameweek $gw) early: fixtures ${fixtures% }."
+  for f in $fixtures; do FIXTURE="$f"; echo "  fixture $f:"; show motm "/fixtures/$f/motm"; done
+  show motw "/gameweeks/$gw/motw"
+  [[ "$(sql "SELECT count(*) FROM social.motm_votes v WHERE v.fixture_id IN (${fixtures// /,}0)")" != 0 ]] || echo "  no Man of the Match votes in this round, so Man of the Weekend has no candidates: vote after fulltime next time"
+  echo "  open it: web Fan Zone > Awards · mobile touchlinesa://social/awards"
+}
+
+cmd_status() {
+  need_fixture
+  echo "Fixture $FIXTURE: $HOME $HS-$AS $AWAY, $(state_name "$STATE_ID"); kickoff $(sql "SELECT to_char(starting_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') FROM football.fixtures WHERE id = $FIXTURE") UTC"
+  echo "  gameweek: $(sql "SELECT g.id || ' ' || g.name FROM app.fixture_gameweek_assignments a JOIN app.gameweeks g ON g.id = a.gameweek_id WHERE a.fixture_id = $FIXTURE ORDER BY a.id DESC LIMIT 1")"
+  sql "SELECT '  ' || minute || ''': ' || CASE type_id WHEN 14 THEN 'goal' WHEN 20 THEN 'red card' WHEN 19 THEN 'yellow card' ELSE 'event ' || type_id END
+              || ', ' || player_name FROM football.match_events WHERE fixture_id = $FIXTURE ORDER BY minute, id"
+  echo "  recorded: $(sql "SELECT COALESCE(string_agg(moment || ' at ' || to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'), ', '), 'nothing yet') FROM social.match_moments WHERE fixture_id = $FIXTURE") (UTC)"
+  echo "  picks: $(sql "SELECT count(DISTINCT user_id) FROM social.match_picks WHERE fixture_id = $FIXTURE") fans; switches: $(sql "SELECT count(*) FROM social.pick_switches WHERE fixture_id = $FIXTURE")"
+  insight
+}
+
+case "$CMD" in
+  create) cmd_create "$@" ;;
+  picks) cmd_picks "$@" ;;
+  kickoff) cmd_kickoff ;;
+  halftime) cmd_halftime ;;
+  secondhalf) cmd_secondhalf ;;
+  fulltime) cmd_fulltime ;;
+  goal) cmd_goal "$@" ;;
+  redcard) cmd_redcard "$@" ;;
+  endgameweek) cmd_endgameweek "$@" ;;
+  status) cmd_status ;;
+  *) usage ;;
+esac

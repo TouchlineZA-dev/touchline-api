@@ -25,6 +25,7 @@ public sealed class SocialRateLimitOptions
     public int MessagesPerTenSeconds { get; set; } = 5;     // room messages (hub and REST), per user
     public int ReactionsPerSecond { get; set; } = 1;        // hub reactions, per user
     public int JoinsPerTenSeconds { get; set; } = 10;       // hub JoinRoom, per user (social review L1)
+    public int PicksPerMinute { get; set; } = 10;           // win-prediction picks (022)
 }
 
 /// <summary>
@@ -41,6 +42,7 @@ public static class SocialRateLimitPolicies
     public const string Reports = "social-reports";
     public const string RoomWrites = "social-room-writes";
     public const string Verification = "social-verification";
+    public const string Picks = "social-picks";
 
     public static IServiceCollection AddSocialRateLimits(this IServiceCollection services, IConfiguration config)
     {
@@ -62,6 +64,7 @@ public static class SocialRateLimitPolicies
             limiter.AddPolicy(Reports, ctx => PerCaller(ctx, Reports, o.ReportsPerHour, TimeSpan.FromHours(1)));
             limiter.AddPolicy(RoomWrites, ctx => PerCaller(ctx, RoomWrites, o.RoomWritesPerMinute, TimeSpan.FromMinutes(1)));
             limiter.AddPolicy(Verification, ctx => PerCaller(ctx, Verification, o.VerificationsPerMinute, TimeSpan.FromMinutes(1)));
+            limiter.AddPolicy(Picks, ctx => PerCaller(ctx, Picks, o.PicksPerMinute, TimeSpan.FromMinutes(1)));
 
             // Every social request has a limit. The partition comes from the VERIFIED token (the limiter runs after
             // authentication): a valid token is limited per user, anything else (no token, an invalid or expired one,
